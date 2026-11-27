@@ -101,5 +101,22 @@
     "input": { "highway": "cycleway", "is_sidepath": "yes", "traffic_mode:right": "none" },
     "select": { "side": "self" },
     "expect": { "traffic_mode_right": "no" }
+  },
+  {
+    "name": "parking:left on a left lane of a oneway=yes road is on its kerb side → traffic_mode_left=parking",
+    "osm": "tilda-geo e9dc14583: the carriageway is right of this lane",
+    "input": {
+      "highway": "primary",
+      "oneway": "yes",
+      "cycleway:left": "lane",
+      "cycleway:left:lane": "advisory",
+      "parking:left": "street_side"
+    },
+    "select": { "side": "left", "prefix": "cycleway" },
+    "expect": {
+      "category": "cyclewayOnHighway_advisory",
+      "traffic_mode_left": "parking",
+      "traffic_mode_right": null
+    }
   }
 ]

@@ -1,10 +1,13 @@
+import { carriagewaySide } from '../derive/derive-oneway.ts'
 import { extractLastValueFromLanes } from '../helpers/extract-value-from-lanes.ts'
 import { sanitizeTrafficSign } from '../helpers/sanitize-traffic-sign.ts'
 import { containsSubstring, hasPrefix, hasSuffix, hasTagWithPrefix } from '../helpers/strings.ts'
 import { PROTECTIVE_SEPARATION } from '../sanitize/sanitize-road-tags.ts'
 /** Shared imperative predicates used by category macros (ported from bikelane_categories.lua). */
 import type { OsmTags } from '../types.ts'
-import { categoryIsSidepath } from './category-is-sidepath.ts'
+import { categoryIsSidepath, isTaggedAsSidepath } from './category-is-sidepath.ts'
+
+const PROTECTIVE_SEPARATION_SET = new Set<string>(PROTECTIVE_SEPARATION)
 
 export function hasBetweenLanesConditions(tags: OsmTags): boolean {
   if (tags._side === 'left' || tags._side === 'right') {
@@ -42,6 +45,8 @@ export function isCrossingPattern(tags: OsmTags): boolean {
 
 export function bicycleRoadBase(tags: OsmTags): boolean | undefined {
   if (tags.bicycle_road === 'yes') return true
+  // an explicit `bicycle_road=no` wins over the sign (tilda-geo bb450ac2a)
+  if (tags.bicycle_road === 'no') return undefined
   const trafficSign = sanitizeTrafficSign(tags.traffic_sign)
   if (hasPrefix(trafficSign, 'DE:244')) return true
   return undefined
@@ -80,6 +85,16 @@ export function unsignedCycleway(tags: OsmTags): boolean | undefined {
     !hasBetweenLanesConditions(tags)
   )
     return true
+  return undefined
+}
+
+/**
+ * A separately mapped `highway=cycleway` tagged as running next to a road, e.g. `cycleway=sidepath`
+ * or the mistagging `footway=sidewalk` (tilda-geo f012eeaac). A side object of a road with
+ * `cycleway:<side>=sidepath` has no known meaning and stays unclear: tags only, not `categoryIsSidepath`.
+ */
+export function cyclewayTaggedAsSidepath(tags: OsmTags): boolean | undefined {
+  if (tags.highway === 'cycleway' && !tags._parent_highway && isTaggedAsSidepath(tags)) return true
   return undefined
 }
 
@@ -152,33 +167,40 @@ export function cyclewayOnHighwayBetweenLanes(tags: OsmTags): boolean | undefine
 export function cyclewayOnHighwayProtected(tags: OsmTags): boolean | undefined {
   if (isCrossingPattern(tags)) return false
   if (!categoryIsSidepath(tags)) return false
+  // PBLs are mapped as `cycleway:<side>=lane|track` (becomes `highway=cycleway`) or as a separate
+  // `highway=cycleway` (or `highway=path` + `bicycle=designated`), never on a sidewalk
+  // (`sidewalk:<side>=*` becomes `highway=footway`) or other highways (tilda-geo 94dce50da)
+  const isDesignatedPath = tags.highway === 'path' && tags.bicycle === 'designated'
+  if (tags.highway !== 'cycleway' && !isDesignatedPath) return false
   if (tags.lane === 'advisory') return false
   if (tags.cycleway === 'share_busway' || tags.cycleway === 'opposite_share_busway') return false
 
-  const allowedSeparation = new Set<string>(PROTECTIVE_SEPARATION)
+  // The second left/right (`separation:left`, `traffic_mode:left`) is relative to the riding
+  // direction: the carriageway usually lies left of the lane, but right of it e.g. for
+  // `cycleway:left` on `oneway=yes` (tilda-geo e9dc14583).
+  const { roadSide, farSide } = carriagewaySide(tags)
+  const physicallySeparated = (side: 'left' | 'right') =>
+    PROTECTIVE_SEPARATION_SET.has(tags[`separation_${side}`] ?? '')
+  const motorVehicleOnFarSide = tags[`traffic_mode_${farSide}`] === 'motor_vehicle'
 
-  const trafficModeRight = tags.traffic_mode_right
-  const separationLeft = tags.separation_left
-  if (separationLeft != null && allowedSeparation.has(separationLeft)) {
-    if (trafficModeRight === 'motor_vehicle') return false
+  // Physical separation towards the carriageway
+  if (physicallySeparated(roadSide)) {
+    // not when the separation protects a lane between motor vehicle lanes
+    if (motorVehicleOnFarSide) return false
+    // `segregated` indicates infrastructure off the road ('Seitenraum')
     if (tags.segregated != null) return false
     return true
   }
 
-  const trafficModeLeft = tags.traffic_mode_left
-  if (trafficModeLeft === 'parking') {
+  // Parked cars between the bikelane and the carriageway
+  if (tags[`traffic_mode_${roadSide}`] === 'parking') {
     if (tags.segregated != null) return false
     return true
   }
 
-  const separationRight = tags.separation_right
-  if (
-    trafficModeRight === 'motor_vehicle' &&
-    separationRight != null &&
-    allowedSeparation.has(separationRight)
-  ) {
-    return true
-  }
+  // Motor traffic on the other side (e.g. a lane between two motor vehicle lanes) needs physical
+  // separation there
+  if (motorVehicleOnFarSide && physicallySeparated(farSide)) return true
   return undefined
 }
 

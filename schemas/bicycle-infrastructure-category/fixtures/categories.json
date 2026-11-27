@@ -198,6 +198,31 @@
     "expect": { "category": "cycleway_isolated" }
   },
   {
+    "name": "cycleway=sidepath on a separate cycleway → adjoining",
+    "osm": "tilda-geo f012eeaac: the sidepath tags count like is_sidepath=yes",
+    "input": { "highway": "cycleway", "cycleway": "sidepath" },
+    "select": { "side": "self" },
+    "expect": { "category": "cycleway_adjoining" }
+  },
+  {
+    "name": "cycleway=sidepath with is_sidepath=no → isolated",
+    "input": { "highway": "cycleway", "cycleway": "sidepath", "is_sidepath": "no" },
+    "select": { "side": "self" },
+    "expect": { "category": "cycleway_isolated" }
+  },
+  {
+    "name": "mistagged highway=cycleway + footway=sidewalk → adjoining",
+    "input": { "highway": "cycleway", "footway": "sidewalk" },
+    "select": { "side": "self" },
+    "expect": { "category": "cycleway_adjoining" }
+  },
+  {
+    "name": "cycleway:right=sidepath on a road stays needsClarification",
+    "input": { "highway": "residential", "cycleway:right": "sidepath" },
+    "select": { "side": "right" },
+    "expect": { "category": "needsClarification" }
+  },
+  {
     "name": "traffic_sign=no counts as traffic_sign=none",
     "input": { "highway": "cycleway", "traffic_sign": "no" },
     "select": { "side": "self" },
@@ -515,5 +540,229 @@
     },
     "select": { "side": "self" },
     "expect": { "category": "footAndCyclewaySegregated_adjoining" }
+  },
+  {
+    "name": "sidewalk on the road with bicycle=yes and a separation → footwayBicycleYes, not PBL",
+    "osm": "tilda-geo 94dce50da: a sidewalk on the road is never a PBL",
+    "input": {
+      "highway": "residential",
+      "sidewalk:right": "lane",
+      "sidewalk:right:bicycle": "yes",
+      "sidewalk:right:separation:left": "bump"
+    },
+    "select": { "side": "right", "prefix": "sidewalk" },
+    "expect": { "category": "footwayBicycleYes_adjoining" }
+  },
+  {
+    "name": "sidewalk on the road with the sign DE:1022-10 only → footwayBicycleYes",
+    "input": {
+      "highway": "residential",
+      "sidewalk:right": "lane",
+      "sidewalk:right:traffic_sign": "DE:239,1022-10"
+    },
+    "select": { "side": "right", "prefix": "sidewalk" },
+    "expect": { "category": "footwayBicycleYes_adjoining" }
+  },
+  {
+    "name": "sidewalk on the road with the sign DE:240 and a separation → footAndCyclewayShared",
+    "input": {
+      "highway": "residential",
+      "sidewalk:right": "lane",
+      "sidewalk:right:traffic_sign": "DE:240",
+      "sidewalk:right:separation:left": "bump"
+    },
+    "select": { "side": "right", "prefix": "sidewalk" },
+    "expect": { "category": "footAndCyclewayShared_adjoining" }
+  },
+  {
+    "name": "sidewalk on the road with bicycle=designated only and a separation → needsClarification",
+    "input": {
+      "highway": "residential",
+      "sidewalk:right": "lane",
+      "sidewalk:right:bicycle": "designated",
+      "sidewalk:right:separation:left": "bump"
+    },
+    "select": { "side": "right", "prefix": "sidewalk" },
+    "expect": { "category": "needsClarification" }
+  },
+  {
+    "name": "separate highway=path + bicycle=designated with a bollard → PBL",
+    "input": {
+      "highway": "path",
+      "bicycle": "designated",
+      "is_sidepath": "yes",
+      "separation:left": "bollard"
+    },
+    "select": { "side": "self" },
+    "expect": { "category": "cyclewayOnHighwayProtected" }
+  },
+  {
+    "name": "separate sidewalk + bicycle=designated with a bump → needsClarification, not PBL",
+    "input": {
+      "highway": "footway",
+      "footway": "sidewalk",
+      "bicycle": "designated",
+      "separation:left": "bump"
+    },
+    "select": { "side": "self" },
+    "expect": { "category": "needsClarification" }
+  },
+  {
+    "name": "two-way road, left lane rides against the way: separation:left protects",
+    "osm": "tilda-geo e9dc14583: the second left/right of a lane on the road is relative to its riding direction",
+    "input": {
+      "highway": "secondary",
+      "cycleway:left": "lane",
+      "cycleway:left:separation:left": "bollard"
+    },
+    "select": { "side": "left", "prefix": "cycleway" },
+    "expect": { "category": "cyclewayOnHighwayProtected" }
+  },
+  {
+    "name": "oneway=yes, left lane: separation:right (carriageway side) protects",
+    "input": {
+      "highway": "secondary",
+      "oneway": "yes",
+      "cycleway:left": "lane",
+      "cycleway:left:separation:right": "bollard"
+    },
+    "select": { "side": "left", "prefix": "cycleway" },
+    "expect": { "category": "cyclewayOnHighwayProtected" }
+  },
+  {
+    "name": "oneway=yes, left lane: separation:left is on the kerb side, no PBL",
+    "input": {
+      "highway": "secondary",
+      "oneway": "yes",
+      "cycleway:left": "lane",
+      "cycleway:left:separation:left": "bollard"
+    },
+    "select": { "side": "left", "prefix": "cycleway" },
+    "expect": { "category": "cyclewayOnHighway_advisoryOrExclusive" }
+  },
+  {
+    "name": "oneway=yes, left lane: parking on the carriageway side (traffic_mode:right) protects",
+    "input": {
+      "highway": "secondary",
+      "oneway": "yes",
+      "cycleway:left": "lane",
+      "cycleway:left:traffic_mode:right": "parking"
+    },
+    "select": { "side": "left", "prefix": "cycleway" },
+    "expect": { "category": "cyclewayOnHighwayProtected" }
+  },
+  {
+    "name": "oneway=yes, left lane: parking at the kerb (traffic_mode:left), no PBL",
+    "input": {
+      "highway": "secondary",
+      "oneway": "yes",
+      "cycleway:left": "lane",
+      "cycleway:left:traffic_mode:left": "parking"
+    },
+    "select": { "side": "left", "prefix": "cycleway" },
+    "expect": { "category": "cyclewayOnHighway_advisoryOrExclusive" }
+  },
+  {
+    "name": "oneway=yes, left lane: motor_vehicle on the kerb side blocks the separation",
+    "input": {
+      "highway": "secondary",
+      "oneway": "yes",
+      "cycleway:left": "lane",
+      "cycleway:left:separation:right": "vertical_panel",
+      "cycleway:left:traffic_mode:left": "motor_vehicle"
+    },
+    "select": { "side": "left", "prefix": "cycleway" },
+    "expect": { "category": "cyclewayOnHighway_advisoryOrExclusive" }
+  },
+  {
+    "name": "oneway=-1, right lane: separation:right protects",
+    "input": {
+      "highway": "secondary",
+      "oneway": "-1",
+      "cycleway:right": "lane",
+      "cycleway:right:separation:right": "bollard"
+    },
+    "select": { "side": "right", "prefix": "cycleway" },
+    "expect": { "category": "cyclewayOnHighwayProtected" }
+  },
+  {
+    "name": "contraflow cycleway:left:oneway=-1 on oneway=yes: separation:left protects",
+    "input": {
+      "highway": "secondary",
+      "oneway": "yes",
+      "oneway:bicycle": "no",
+      "cycleway:left": "lane",
+      "cycleway:left:oneway": "-1",
+      "cycleway:left:separation:left": "bollard"
+    },
+    "select": { "side": "left", "prefix": "cycleway" },
+    "expect": { "category": "cyclewayOnHighwayProtected" }
+  },
+  {
+    "name": "oneway=yes, cycleway:both:separation:left: the right lane is a PBL",
+    "input": {
+      "highway": "secondary",
+      "oneway": "yes",
+      "cycleway:both": "lane",
+      "cycleway:both:separation:left": "bollard"
+    },
+    "select": { "side": "right", "prefix": "cycleway" },
+    "expect": { "category": "cyclewayOnHighwayProtected" }
+  },
+  {
+    "name": "oneway=yes, cycleway:both:separation:left: the left lane is no PBL",
+    "input": {
+      "highway": "secondary",
+      "oneway": "yes",
+      "cycleway:both": "lane",
+      "cycleway:both:separation:left": "bollard"
+    },
+    "select": { "side": "left", "prefix": "cycleway" },
+    "expect": { "category": "cyclewayOnHighway_advisoryOrExclusive" }
+  },
+  {
+    "name": "two-way road, right lane with motor traffic on the far side: separation there protects",
+    "input": {
+      "highway": "secondary",
+      "cycleway:right": "lane",
+      "cycleway:right:traffic_mode:right": "motor_vehicle",
+      "cycleway:right:separation:right": "bollard"
+    },
+    "select": { "side": "right", "prefix": "cycleway" },
+    "expect": { "category": "cyclewayOnHighwayProtected" }
+  },
+  {
+    "name": "oneway=yes, left lane with motor traffic on the far side: separation:left protects",
+    "input": {
+      "highway": "secondary",
+      "oneway": "yes",
+      "cycleway:left": "lane",
+      "cycleway:left:traffic_mode:left": "motor_vehicle",
+      "cycleway:left:separation:left": "bollard"
+    },
+    "select": { "side": "left", "prefix": "cycleway" },
+    "expect": { "category": "cyclewayOnHighwayProtected" }
+  },
+  {
+    "name": "separate cycleway with oneway=-1: separation:right is towards the road",
+    "input": {
+      "highway": "cycleway",
+      "is_sidepath": "yes",
+      "oneway": "-1",
+      "separation:right": "bollard"
+    },
+    "select": { "side": "self" },
+    "expect": { "category": "cyclewayOnHighwayProtected" }
+  },
+  {
+    "name": "separate cycleway with oneway=-1: separation:left is away from the road, no PBL",
+    "input": {
+      "highway": "cycleway",
+      "is_sidepath": "yes",
+      "oneway": "-1",
+      "separation:left": "bollard"
+    },
+    "select": { "side": "self" },
+    "expect": { "category": "cycleway_adjoining" }
   }
 ]

@@ -238,7 +238,10 @@ describe('deriveOnewayDirection', () => {
       expect(sideLane(sideTags('left', 'no'))).toEqual({ oneway: 'no', lineReversed: true })
       expect(sideLane(sideTags('right', 'no'))).toEqual({ oneway: 'no', lineReversed: false })
       const parent = { highway: 'secondary', oneway: 'yes' }
-      expect(sideLane(sideTags('left', 'no', parent))).toEqual({ oneway: 'no', lineReversed: true })
+      expect(sideLane(sideTags('left', 'no', parent))).toEqual({
+        oneway: 'no',
+        lineReversed: true,
+      })
     })
 
     test('does not read the oneway of the road as the oneway of the lane', () => {

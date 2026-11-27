@@ -21,6 +21,13 @@ test('hw=footway + DE:241 → no category', () => {
   expect(selfCategory({ highway: 'footway', traffic_sign: 'DE:241' })).toBeNull()
 })
 
+test('bicycle_road=no wins over the DE:244 sign (tilda-geo bb450ac2a)', () => {
+  expect(selfCategory({ highway: 'residential', traffic_sign: 'DE:244' })).toBe('bicycleRoad')
+  expect(
+    selfCategory({ highway: 'residential', traffic_sign: 'DE:244', bicycle_road: 'no' }),
+  ).toBeNull()
+})
+
 test('hw=cycleway + DE:237 → cycleway_adjoiningOrIsolated', () => {
   expect(selfCategory({ highway: 'cycleway', traffic_sign: 'DE:237' })).toBe(
     'cycleway_adjoiningOrIsolated',
@@ -99,5 +106,53 @@ describe('lane between the car lanes, also tagged on the road side', () => {
     })
     expect(results.find((r) => r._side === 'right')?.category).toBeUndefined()
     expect(results.find((r) => r._side === 'self')?.category).toBe('cyclewayOnHighwayBetweenLanes')
+  })
+})
+
+describe('sidewalks on the road need bicycle tags (tilda-geo 94dce50da)', () => {
+  const sidewalkResults = (tags: Record<string, string>) =>
+    processBikelanes(tags).filter((r) => r._prefix === 'sidewalk')
+
+  test('no bikelane without bicycle access or a sign, also with a separation or parking', () => {
+    expect(sidewalkResults({ highway: 'residential', 'sidewalk:right': 'lane' })).toEqual([])
+    expect(
+      sidewalkResults({
+        highway: 'residential',
+        'sidewalk:right': 'lane',
+        'sidewalk:right:separation:left': 'bump',
+        'sidewalk:right:traffic_mode:left': 'parking',
+      }),
+    ).toEqual([])
+  })
+
+  test('a pedestrian-only sign matches no category', () => {
+    const results = sidewalkResults({
+      highway: 'residential',
+      'sidewalk:right': 'lane',
+      'sidewalk:right:traffic_sign': 'DE:239',
+      'sidewalk:right:separation:left': 'bump',
+    })
+    expect(results.map((r) => r.category)).toEqual([])
+  })
+
+  test('no bikelane when the sidewalk is mapped separately', () => {
+    expect(
+      sidewalkResults({
+        highway: 'residential',
+        'sidewalk:right': 'separate',
+        'sidewalk:right:bicycle': 'yes',
+      }),
+    ).toEqual([])
+  })
+
+  test('a separate highway=service with bicycle=yes and a bollard is no PBL', () => {
+    expect(
+      selfCategory({
+        highway: 'service',
+        bicycle: 'yes',
+        is_sidepath: 'yes',
+        'separation:left': 'bollard',
+      }),
+    ).not.toBe('cyclewayOnHighwayProtected')
   })
 })

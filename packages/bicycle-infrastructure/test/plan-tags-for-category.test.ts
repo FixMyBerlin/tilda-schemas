@@ -240,6 +240,19 @@ test('protected lane: a protective separation from the spec', () => {
   expect(plan.aligned).toBe(true)
 })
 
+test('protected lane: the separation and the parking towards the carriageway (tilda-geo e9dc14583)', () => {
+  // the left lane of a one-way road rides with the way: the carriageway is right of it
+  const oneway = { highway: 'secondary', oneway: 'yes', 'cycleway:left': 'lane' }
+  const plan = planTagsForCategory(oneway, 'cyclewayOnHighwayProtected', { side: 'left' })
+  expect(entries(plan)).toEqual(['cycleway:left:separation:right=bollard'])
+  expect(plan.aligned).toBe(true)
+  // a separate cycleway ridden against its drawing direction has the road on its right
+  const reversed = { highway: 'cycleway', is_sidepath: 'yes', oneway: '-1' }
+  const self = planTagsForCategory(reversed, 'cyclewayOnHighwayProtected')
+  expect(entries(self)).toEqual(['separation:right=bollard'])
+  expect(self.aligned).toBe(true)
+})
+
 describe('reason codes', () => {
   test('every entry has a reasonCode from TAG_REASON_CODES, the English reason stays', () => {
     const cases: [Record<string, string>, string, { side?: 'left' | 'right' | 'self' }?][] = [

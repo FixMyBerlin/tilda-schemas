@@ -1,7 +1,8 @@
+import { carriagewaySide } from '../derive/derive-oneway.ts'
 import { containsSubstring, hasPrefix } from '../helpers/strings.ts'
 import { PROTECTIVE_SEPARATION } from '../sanitize/sanitize-road-tags.ts'
 import { prepareTags } from '../transform/prepare-tags.ts'
-import { getTransformedObjects, BIKELANE_TRANSFORMATIONS } from '../transform/transformations.ts'
+import { getTransformedObjects, SIDE_OBJECT_TRANSFORMATIONS } from '../transform/transformations.ts'
 /**
  * Plan OSM tag adds/changes to reach a target bikelane category.
  * Works in transformed tag space internally; returns nested OSM keys for left/right
@@ -144,6 +145,20 @@ interface PlanAtom {
   choices?: readonly string[]
   /** The condition holds by other tags than `key` (a road side is a sidepath by its road) */
   holdsOn?: (tags: OsmTags) => boolean
+  /**
+   * `key` ends in `:left` and means the side towards the carriageway: `:right` where the
+   * carriageway lies right of the way (`carriagewaySide`)
+   */
+  towardsRoad?: true
+}
+
+/** The atoms of `alternative` with their `towardsRoad` key resolved for `tags` */
+function onSideOf(alternative: PlanAlternative, tags: OsmTags): PlanAlternative {
+  const { roadSide } = carriagewaySide(tags)
+  if (roadSide === 'left') return alternative
+  return alternative.map((atom) =>
+    atom.towardsRoad ? { ...atom, key: atom.key.replace(/:left$/, `:${roadSide}`) } : atom,
+  )
 }
 
 /** An alternative: all atoms together are enough for the match. */
@@ -186,7 +201,7 @@ function findTransformedTags(
 ): OsmTags | undefined {
   const tags: OsmTags = { ...wayTags }
   prepareTags(tags)
-  const ofSide = getTransformedObjects(tags, BIKELANE_TRANSFORMATIONS).filter(
+  const ofSide = getTransformedObjects(tags, SIDE_OBJECT_TRANSFORMATIONS).filter(
     (t) => (t._side ?? 'self') === side,
   )
   return ofSide.find((t) => t._prefix === prefix) ?? ofSide[0]
@@ -515,6 +530,7 @@ const MACRO_PLAN_ALTERNATIVES: Record<string, PlanAlternative[]> = {
       pblSidepath,
       {
         key: 'separation:left',
+        towardsRoad: true,
         accepts: (v) => v != null && (PROTECTIVE_SEPARATION as readonly string[]).includes(v),
         value: PROTECTIVE_SEPARATION[0],
         choices: PROTECTIVE_SEPARATION,
@@ -524,12 +540,15 @@ const MACRO_PLAN_ALTERNATIVES: Record<string, PlanAlternative[]> = {
     ],
     [
       pblSidepath,
-      eqAtom(
-        'traffic_mode:left',
-        'parking',
-        'Protected cycle lane: parking towards the road',
-        'protected_lane_parking',
-      ),
+      {
+        ...eqAtom(
+          'traffic_mode:left',
+          'parking',
+          'Protected cycle lane: parking towards the road',
+          'protected_lane_parking',
+        ),
+        towardsRoad: true,
+      },
     ],
   ],
   // A crossing keeps the class of the way: on a path or footway people walk too. Only other ways
@@ -971,7 +990,7 @@ export function planTagsForCategory(
   // The empty alternative first: the fixed tags alone may be enough.
   const candidates: Candidate[] = [{ edits: new Map(), cost: 0 }]
   for (const alternative of targetAlternatives(targetCategoryId)) {
-    const candidate = candidateFor(alternative, base, fixedKeys, side)
+    const candidate = candidateFor(onSideOf(alternative, base), base, fixedKeys, side)
     if (candidate) candidates.push(candidate)
   }
   candidates.sort((a, b) => a.cost - b.cost) // stable: spec order breaks ties

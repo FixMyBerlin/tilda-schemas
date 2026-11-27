@@ -41,18 +41,19 @@ export function transformLifecycleTags(tags: OsmTags): void {
     tags.construction = undefined
   }
 
-  // Construction-related access restrictions (access:reason/description/note mention construction).
+  // Construction-related access restrictions (access:reason/description/note/fixme mention construction).
+  // Mappers often keep the reason only in `fixme` (tilda-geo 752a4ec35).
   const constructionRestricted = restrictedAccessTags(tags)
   if (constructionRestricted.length > 0) {
     const text =
-      `${tags['access:reason'] ?? ''} ${tags.description ?? ''} ${tags.note ?? ''}`.toLowerCase()
+      `${tags['access:reason'] ?? ''} ${tags.description ?? ''} ${tags.note ?? ''} ${tags.fixme ?? ''}`.toLowerCase()
     if (containsSubstring(text, 'construction') || containsSubstring(text, 'baustelle')) {
       tags.lifecycle = 'construction_no_access'
       for (const t of constructionRestricted) tags[t] = undefined
     }
   }
 
-  // Blocked / closure restrictions (description/note mention a closure term).
+  // Blocked / closure restrictions (description/note/fixme mention a closure term).
   const blockedTerms = [
     'sperrung',
     'gesperrt',
@@ -64,7 +65,7 @@ export function transformLifecycleTags(tags: OsmTags): void {
   ]
   const blockedRestricted = restrictedAccessTags(tags)
   if (blockedRestricted.length > 0) {
-    const text = `${tags.description ?? ''} ${tags.note ?? ''}`.toLowerCase()
+    const text = `${tags.description ?? ''} ${tags.note ?? ''} ${tags.fixme ?? ''}`.toLowerCase()
     if (blockedTerms.some((term) => containsSubstring(text, term))) {
       tags.lifecycle = 'blocked'
       for (const t of blockedRestricted) tags[t] = undefined
@@ -158,6 +159,88 @@ export function transformConstructionPrefix(tags: OsmTags): void {
   }
 }
 
+/** Every key of the access fallback chains (`sanitize_access_tags.lua`). */
+const ACCESS_KEYS = [
+  'access',
+  'bicycle',
+  'bus',
+  'foot',
+  'hgv',
+  'motor_vehicle',
+  'motorcar',
+  'psv',
+  'vehicle',
+]
+/** Values only for others (`no`) or only with permission (`private`); `official` is old `designated` */
+const MAPPED_ACCESS_VALUES: Record<string, string> = {
+  official: 'designated',
+  military: 'no',
+  emergency: 'no',
+  psv: 'no',
+  bus: 'no',
+  residents: 'private',
+  employees: 'private',
+  restricted: 'private',
+}
+/** Read like no tag: `unknown` means nobody checked; `optional_sidepath` has no consensus */
+const NO_TAG_ACCESS_VALUES = new Set(['unknown', 'optional_sidepath'])
+const AGRICULTURAL_OR_FORESTRY = new Set([
+  'agricultural',
+  'forestry',
+  'agricultural;forestry',
+  'forestry;agricultural',
+])
+/** Most open first; other values do not take part in a list */
+const ACCESS_OPENNESS = [
+  'yes',
+  'designated',
+  'permissive',
+  'discouraged',
+  'dismount',
+  'use_sidepath',
+  'destination',
+  'customers',
+  'delivery',
+  'permit',
+  'agricultural_or_forestry',
+  'private',
+  'no',
+]
+
+function mapAccessValue(value: string): string | undefined {
+  if (NO_TAG_ACCESS_VALUES.has(value)) return undefined
+  return MAPPED_ACCESS_VALUES[value] ?? value
+}
+
+/** `agricultural;destination` → `destination`; a list without a known value stays as it is */
+function mostOpenAccessValue(value: string): string {
+  let best = value
+  let bestRank = Infinity
+  for (const rawPart of value.split(';')) {
+    let part = mapAccessValue(rawPart.trim())
+    if (part !== undefined && AGRICULTURAL_OR_FORESTRY.has(part)) part = 'agricultural_or_forestry'
+    const rank = part === undefined ? -1 : ACCESS_OPENNESS.indexOf(part)
+    if (part !== undefined && rank !== -1 && rank < bestRank) {
+      best = part
+      bestRank = rank
+    }
+  }
+  return best
+}
+
+/**
+ * transform_access_values.lua (tilda-geo d2d1b209f) — access values TILDA reads as another value, on
+ * every access key: `unknown` / `optional_sidepath` as no tag, `official` as `designated`,
+ * `military` & co. as `no`, `residents` & co. as `private`, a list as its most open value.
+ */
+export function transformAccessValues(tags: OsmTags): void {
+  for (const key of ACCESS_KEYS) {
+    const value = tags[key]
+    if (value === undefined) continue
+    tags[key] = value.includes(';') ? mostOpenAccessValue(value) : mapAccessValue(value)
+  }
+}
+
 /** transform_cycleway_both_postfix.lua — `cycleway=no` (no side tags) → `cycleway:both=no`. */
 export function transformCyclewayBothPostfix(tags: OsmTags): void {
   if (
@@ -173,7 +256,10 @@ export function transformCyclewayBothPostfix(tags: OsmTags): void {
 
 // `1` and `true` mean `yes`: https://wiki.openstreetmap.org/wiki/Key:oneway
 const ONEWAY_YES_ALIASES = new Set(['1', 'true'])
-// A roundabout implies `oneway=yes`: https://wiki.openstreetmap.org/wiki/Tag:junction=roundabout
+// Roundabouts without `oneway` become `oneway=yes`; `oneway=no` overrides it. `junction=roundabout`
+// implies `oneway=yes` (https://wiki.openstreetmap.org/wiki/Tag:junction=roundabout). `junction=circular`
+// requires `oneway` to be tagged, as some have two-way traffic
+// (https://wiki.openstreetmap.org/wiki/Tag:junction=circular): `yes` is a guess there, as in tilda-geo.
 const ONEWAY_JUNCTIONS = new Set(['roundabout', 'circular'])
 const ONEWAY_KEYS = (() => {
   const keys = ['oneway', 'oneway:bicycle']
@@ -208,5 +294,6 @@ export function prepareTags(tags: OsmTags): void {
   normalizeOnewayTags(tags)
   transformCyclewayOppositeSchema(tags)
   transformConstructionPrefix(tags)
+  transformAccessValues(tags)
   transformCyclewayBothPostfix(tags)
 }

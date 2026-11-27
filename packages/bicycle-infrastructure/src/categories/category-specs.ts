@@ -17,6 +17,7 @@ import {
   cyclewayOnHighwayAdvisoryOrExclusiveBase,
   cyclewayOnHighwayBetweenLanes,
   cyclewayOnHighwayProtected,
+  cyclewayTaggedAsSidepath,
   footwayBicycleYes,
   implicitOneWay,
   isCrossingPattern,
@@ -211,6 +212,8 @@ const CYCLEWAY_SEPARATED_BASE_MATCH: TagPredicate = pred.or(
       pred.exists('is_sidepath'),
     ),
   ),
+  // `cycleway=sidepath` and the other sidepath tags on a separate cycleway (tilda-geo f012eeaac).
+  pred.macro('cycleway_tagged_as_sidepath'),
   // Unsigned cycleway: `highway=cycleway` + `traffic_sign=none` (tilda-geo 98e649800).
   pred.macro('unsigned_cycleway'),
   pred.and(
@@ -437,6 +440,7 @@ export const CATEGORY_MACROS = {
   needs_clarification: needsClarification,
   footway_bicycle_yes: footwayBicycleYes,
   unsigned_cycleway: unsignedCycleway,
+  cycleway_tagged_as_sidepath: cyclewayTaggedAsSidepath,
 } as const
 
 /**

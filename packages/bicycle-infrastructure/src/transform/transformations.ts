@@ -139,6 +139,21 @@ export function getTransformedObjects(
   return results
 }
 
+/** A sidewalk on the road: `sidewalk:<side>=no|separate` unnests to `sidewalk` */
+function isSidewalkOnRoad(t: OsmTags): boolean {
+  return !(t.sidewalk === 'no' || t.sidewalk === 'separate')
+}
+
+/** Bicycle access or any traffic sign: the categories check which access or sign they need */
+function hasBicycleTags(t: OsmTags): boolean {
+  if (t.bicycle === 'yes' || t.bicycle === 'designated') return true
+  return (
+    t.traffic_sign != null ||
+    t['traffic_sign:forward'] != null ||
+    t['traffic_sign:backward'] != null
+  )
+}
+
 /** The transformations used by the bikelanes pipeline (cycleway + sidewalk). */
 export const BIKELANE_TRANSFORMATIONS: CenterLineTransformation[] = [
   { highway: 'cycleway', prefix: 'cycleway', direction_reference: 'self', filter: () => true },
@@ -146,6 +161,15 @@ export const BIKELANE_TRANSFORMATIONS: CenterLineTransformation[] = [
     highway: 'footway',
     prefix: 'sidewalk',
     direction_reference: 'parent',
-    filter: (t) => !(t.footway === 'no' || t.footway === 'separate'),
+    // Only sidewalks with bicycle tags are categorized (tilda-geo 94dce50da)
+    filter: (t) => isSidewalkOnRoad(t) && hasBicycleTags(t),
   },
 ]
+
+/**
+ * Every side object a road can have, also a sidewalk without bicycle tags (yet) or one mapped as
+ * `separate`: for code that writes or moves the tags of a side, not for categories.
+ */
+export const SIDE_OBJECT_TRANSFORMATIONS: CenterLineTransformation[] = BIKELANE_TRANSFORMATIONS.map(
+  (t) => ({ ...t, filter: () => true }),
+)

@@ -129,6 +129,36 @@ function sideLineReversed(tags: OsmTags): boolean {
 }
 
 /**
+ * `lane_left_of_line` of `line_direction.lua`: whether a lane tagged on the road (`_side` left|right)
+ * lies left of its published line. A left lane lies left of a line that runs with the way, a right
+ * lane left of a line against it.
+ */
+export function laneLeftOfLine(tags: OsmTags): boolean {
+  return (tags._side === 'left') !== sideLineReversed(tags)
+}
+
+/**
+ * `carriageway_side.lua` (tilda-geo e9dc14583): on which side of a bikelane the carriageway lies, in
+ * the left/right of its own tags, and the side away from it (kerb or sidewalk for lanes on the road).
+ * For a lane or track tagged on the road, the second left/right of `cycleway:<side>:separation:*`,
+ * `…:traffic_mode:*`, `…:buffer:*` and `…:marking:*` is relative to its riding direction
+ * (https://wiki.openstreetmap.org/wiki/Key:separation): usually the carriageway is `left`, but
+ * `right` e.g. for `cycleway:left` on `oneway=yes` or `cycleway:right` on `oneway=-1`. A separately
+ * mapped way has its left/right in the drawing direction; the road is taken to lie left of the
+ * riding direction, which is the right of the way on `oneway=-1`.
+ */
+export function carriagewaySide(tags: OsmTags): {
+  roadSide: 'left' | 'right'
+  farSide: 'left' | 'right'
+} {
+  const roadOnRight =
+    tags._side === 'left' || tags._side === 'right' ? laneLeftOfLine(tags) : sideLineReversed(tags)
+  return roadOnRight
+    ? { roadSide: 'right', farSide: 'left' }
+    : { roadSide: 'left', farSide: 'right' }
+}
+
+/**
  * The TILDA `oneway` value and whether the published line runs against the OSM way.
  * `context` only for the sides of a road (`_side` left|right), see `OnewayContext`.
  */

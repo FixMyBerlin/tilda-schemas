@@ -4,7 +4,7 @@ import {
   bikelaneSurfaceSource,
   deriveBikelaneSurfaceTags,
 } from './derive/derive-bikelane-surface-tags.ts'
-import { deriveOnewayDirection } from './derive/derive-oneway.ts'
+import { deriveOnewayDirection, laneLeftOfLine } from './derive/derive-oneway.ts'
 import { deriveBikelaneSmoothness } from './derive/derive-smoothness.ts'
 import { deriveBikelaneSurface } from './derive/derive-surface.ts'
 import { deriveTrafficMode } from './derive/derive-traffic-mode.ts'
@@ -80,8 +80,7 @@ export function processBikelanes(objectTags: OsmTags): BikelaneResult[] {
         // Sideways offset in meters, signed relative to the published line (+ left / - right of its
         // direction). A left lane lies to the right of its line when the line runs against the way,
         // so in right-hand traffic the usual value is negative on both sides of the road.
-        const laneLeftOfLine = (t._side === 'left') !== direction.lineReversed
-        result.offset = ((laneLeftOfLine ? 1 : -1) * roadWidth(t._parent ?? tags)) / 2
+        result.offset = ((laneLeftOfLine(t) ? 1 : -1) * roadWidth(t._parent ?? tags)) / 2
       }
       // The side's own lifecycle wins, else it gets the lifecycle of its road
       result.lifecycle = t.lifecycle ?? tags.lifecycle ?? null
@@ -94,7 +93,7 @@ export function processBikelanes(objectTags: OsmTags): BikelaneResult[] {
       result.marking_left = clean(marking(t, 'left'))
       result.marking_right = clean(marking(t, 'right'))
 
-      const tm = deriveTrafficMode(t, t._parent ?? tags, category.id, t._side ?? 'self')
+      const tm = deriveTrafficMode(t, t._parent ?? tags, category.id)
       result.traffic_mode_left = tm.traffic_mode_left ?? null
       result.traffic_mode_right = tm.traffic_mode_right ?? null
 
@@ -190,7 +189,11 @@ export {
   specsWithGapDiscriminators,
 } from './categories/category-specs.ts'
 export type { CategorySpec, GapDiscriminator } from './categories/category-specs.ts'
-export { getTransformedObjects, BIKELANE_TRANSFORMATIONS } from './transform/transformations.ts'
+export {
+  getTransformedObjects,
+  BIKELANE_TRANSFORMATIONS,
+  SIDE_OBJECT_TRANSFORMATIONS,
+} from './transform/transformations.ts'
 export { highwayClass, isUnderConstruction, prepareTags } from './transform/prepare-tags.ts'
 // The highway taxonomy is part of the public domain model (ported from highway_classes.lua).
 // Re-exported so downstream tools (e.g. the Overpass query builder) use one source of truth.

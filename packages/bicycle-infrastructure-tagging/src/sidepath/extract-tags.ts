@@ -1,5 +1,5 @@
 import {
-  BIKELANE_TRANSFORMATIONS,
+  SIDE_OBJECT_TRANSFORMATIONS,
   defaultSideRunsAgainstWay,
   getTransformedObjects,
   parseWidth,
@@ -57,7 +57,7 @@ const REPLACEABLE_BICYCLE = new Set(['yes', 'designated', 'use_sidepath', 'optio
 
 /** Keys TILDA reads for one side, unnested (`cycleway:right:width` → `width`), without the presence key */
 export function sideTags(tags: OsmTags, prefix: SidepathPrefix, side: Side): OsmTags {
-  const objects = getTransformedObjects({ ...tags }, BIKELANE_TRANSFORMATIONS)
+  const objects = getTransformedObjects({ ...tags }, SIDE_OBJECT_TRANSFORMATIONS)
   const object = objects.find((o) => o._side === side && o._prefix === prefix) ?? {}
   const result: OsmTags = {}
   for (const [key, value] of Object.entries(object)) {

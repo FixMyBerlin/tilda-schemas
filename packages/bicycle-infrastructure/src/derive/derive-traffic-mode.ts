@@ -2,6 +2,7 @@ import { removeDisallowedValue, sanitizeForLogging } from '../helpers/sanitize-f
 import { trafficMode } from '../sanitize/sanitize-road-tags.ts'
 /** Port of topics/roads_bikelanes/bikelanes/helper/derive_traffic_mode.lua */
 import type { OsmTags } from '../types.ts'
+import { carriagewaySide } from './derive-oneway.ts'
 
 export interface TrafficModeResult {
   traffic_mode_left?: string
@@ -45,7 +46,6 @@ export function deriveTrafficMode(
   bikelaneTags: OsmTags,
   centerlineTags: OsmTags,
   categoryId: string,
-  side: string,
 ): TrafficModeResult {
   const left = removeDisallowedValue(trafficMode(bikelaneTags, 'left'))
   const right = removeDisallowedValue(trafficMode(bikelaneTags, 'right'))
@@ -54,19 +54,24 @@ export function deriveTrafficMode(
     return { traffic_mode_left: left, traffic_mode_right: right }
   }
 
-  const inferredLeft = inferTrafficModeFromParking(centerlineTags, 'left')
-  const inferredRight = inferTrafficModeFromParking(centerlineTags, 'right')
-
   if (categoryId === 'bicycleRoad' || categoryId === 'bicycleRoad_vehicleDestination') {
-    return { traffic_mode_left: inferredLeft, traffic_mode_right: inferredRight }
-  }
-
-  if (DIRECTIONAL_PARKING_INFERENCE_CATEGORIES.has(categoryId)) {
     return {
-      traffic_mode_left: undefined,
-      traffic_mode_right: inferTrafficModeFromParking(centerlineTags, side),
+      traffic_mode_left: inferTrafficModeFromParking(centerlineTags, 'left'),
+      traffic_mode_right: inferTrafficModeFromParking(centerlineTags, 'right'),
     }
   }
 
-  return { traffic_mode_left: left, traffic_mode_right: right }
+  if (DIRECTIONAL_PARKING_INFERENCE_CATEGORIES.has(categoryId)) {
+    // `parking:<side>` of the road lies on the kerb side of the lane, away from the carriageway
+    // (tilda-geo e9dc14583).
+    const { farSide } = carriagewaySide(bikelaneTags)
+    return {
+      [`traffic_mode_${farSide}`]: inferTrafficModeFromParking(
+        centerlineTags,
+        bikelaneTags._side ?? 'self',
+      ),
+    }
+  }
+
+  return {}
 }

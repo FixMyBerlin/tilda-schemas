@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { highwayClass, isUnderConstruction } from '../src/index.ts'
+import { highwayClass, isUnderConstruction, processBikelanes } from '../src/index.ts'
 import { transformAccessValues, transformLifecycleTags } from '../src/transform/prepare-tags.ts'
 
 describe('highwayClass', () => {
@@ -107,5 +107,20 @@ describe('transformLifecycleTags reads fixme (tilda-geo 752a4ec35)', () => {
     }
     transformLifecycleTags(tags)
     expect(tags.lifecycle).toBeUndefined()
+  })
+})
+
+describe('prepareTags order (roads_bikelanes_ways.lua, tilda-geo d2d1b209f)', () => {
+  it('the construction prefix runs before the cycleway=opposite schema', () => {
+    const results = processBikelanes({
+      highway: 'residential',
+      oneway: 'yes',
+      'construction:cycleway': 'opposite_lane',
+    })
+    const left = results.find((r) => r._side === 'left' && r._prefix === 'cycleway')
+    const right = results.find((r) => r._side === 'right' && r._prefix === 'cycleway')
+    expect(left?.category).toBe('cyclewayOnHighway_advisoryOrExclusive')
+    expect(left?.lifecycle).toBe('construction')
+    expect(right?.category).toBe('data_no')
   })
 })

@@ -291,9 +291,10 @@ export function normalizeOnewayTags(tags: OsmTags): void {
 /** Apply all pre-transforms in the same order as roads_bikelanes_ways.lua. */
 export function prepareTags(tags: OsmTags): void {
   transformLifecycleTags(tags)
-  normalizeOnewayTags(tags)
-  transformCyclewayOppositeSchema(tags)
+  // `construction:cycleway=opposite_lane` & co. are real tags for the steps below (tilda-geo d2d1b209f)
   transformConstructionPrefix(tags)
   transformAccessValues(tags)
+  normalizeOnewayTags(tags)
+  transformCyclewayOppositeSchema(tags)
   transformCyclewayBothPostfix(tags)
 }

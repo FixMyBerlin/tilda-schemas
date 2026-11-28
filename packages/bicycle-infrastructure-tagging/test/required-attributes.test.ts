@@ -246,6 +246,78 @@ describe('requiredAttributes', () => {
       expect(idsFor({ 'traffic_mode:left': 'parking' })).not.toContain('buffer_right')
     })
   })
+
+  // left/right follow the riding direction (tilda-geo e9dc14583): the carriageway can be on the right
+  describe('protected lane with the carriageway on its right', () => {
+    const leftLane = {
+      highway: 'residential',
+      oneway: 'yes',
+      'parking:left': 'lane',
+      'cycleway:left': 'lane',
+      'cycleway:left:separation:right': 'bollard',
+    }
+
+    it('a left lane on a one-way road asks for separation:right and traffic_mode:right', () => {
+      const attributes = byId(
+        requiredAttributes(resultFor(leftLane, 'left'), leftLane, 'cyclewayOnHighwayProtected'),
+      )
+      const ids = Object.keys(attributes)
+      expect(ids.indexOf('separation_right')).toBeLessThan(ids.indexOf('traffic_mode_right'))
+      expect(attributes.separation_right).toMatchObject({
+        key: 'cycleway:left:separation:right',
+        state: 'ok',
+        hint: 'protection_road_right',
+      })
+      expect(attributes.traffic_mode_right).toMatchObject({
+        optional: true,
+        hint: 'protection_road_right',
+      })
+      // the road's parking is on the kerb side, the left of the lane, with the buffer and delimitation there
+      expect(attributes.traffic_mode_left).toMatchObject({
+        state: 'inherited',
+        source: 'parking:left=lane',
+        optional: true,
+      })
+      expect(ids).toEqual(expect.arrayContaining(['separation_left', 'buffer_left']))
+      expect(ids).not.toContain('buffer_right')
+    })
+
+    it('a way of its own with oneway=-1 has the carriageway on its right', () => {
+      const tags = {
+        highway: 'cycleway',
+        is_sidepath: 'yes',
+        oneway: '-1',
+        'separation:right': 'flex_post',
+      }
+      const attributes = byId(
+        requiredAttributes(resultFor(tags, 'self'), tags, 'cyclewayOnHighwayProtected'),
+      )
+      expect(attributes.separation_right).toMatchObject({
+        state: 'ok',
+        hint: 'protection_road_right',
+      })
+      expect(attributes.traffic_mode_right.optional).toBe(true)
+      expect(attributes.separation_left).toBeUndefined()
+    })
+
+    it('a left lane next to parking on a one-way road asks for the buffer on its left', () => {
+      const tags = {
+        highway: 'residential',
+        oneway: 'yes',
+        'parking:left': 'lane',
+        'cycleway:left': 'lane',
+        'cycleway:left:lane': 'exclusive',
+      }
+      const attributes = byId(requiredAttributes(resultFor(tags, 'left'), tags))
+      expect(attributes.traffic_mode_left).toMatchObject({
+        state: 'inherited',
+        source: 'parking:left=lane',
+      })
+      expect(attributes.buffer_left.key).toBe('cycleway:left:buffer:left')
+      expect(attributes.traffic_mode_right).toBeUndefined()
+      expect(attributes.buffer_right).toBeUndefined()
+    })
+  })
 })
 
 describe('defaults (WORKDOC feature 32)', () => {

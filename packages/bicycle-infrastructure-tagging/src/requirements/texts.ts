@@ -105,13 +105,17 @@ export const ATTRIBUTE_NOTES: Texts = {
 export const ATTRIBUTE_HINTS: Texts = {
   de: {
     protection:
-      'Was schützt den Radfahrstreifen zur Fahrbahn hin? Eine Barriere (separation:left=bollard, flex_post, …) oder parkende Autos (traffic_mode:left=parking). Eins von beiden genügt. Links und rechts gelten in Fahrtrichtung des Radfahrstreifens: Liegt die Fahrbahn rechts davon (z. B. links an einer Einbahnstraße), ist es separation:right oder traffic_mode:right.',
+      'Was schützt den Radfahrstreifen zur Fahrbahn hin? Eine Barriere (separation:left=bollard, flex_post, …) oder parkende Autos (traffic_mode:left=parking). Eins von beiden genügt.',
+    protection_road_right:
+      'Was schützt den Radfahrstreifen zur Fahrbahn hin? Eine Barriere (separation:right=bollard, flex_post, …) oder parkende Autos (traffic_mode:right=parking). Eins von beiden genügt. Links und rechts gelten in Fahrtrichtung des Radfahrstreifens, die Fahrbahn liegt hier rechts davon.',
     traffic_mode_foot:
       'Nur wenn dieser getrennte Geh- und Radweg mit zwei Linien erfasst ist und dies die Radweg-Linie ist, mit dem Gehweg (eigene Linie) direkt daneben: in Zeichenrichtung rechts (traffic_mode:right=foot) oder links (traffic_mode:left=foot). Sonst nicht taggen.',
   },
   en: {
     protection:
-      'What protects the lane from the carriageway? A barrier (separation:left=bollard, flex_post, …) or parked cars (traffic_mode:left=parking). One of them is enough. Left and right follow the riding direction of the lane: where the carriageway is on its right (e.g. on the left of a one-way road), it is separation:right or traffic_mode:right.',
+      'What protects the lane from the carriageway? A barrier (separation:left=bollard, flex_post, …) or parked cars (traffic_mode:left=parking). One of them is enough.',
+    protection_road_right:
+      'What protects the lane from the carriageway? A barrier (separation:right=bollard, flex_post, …) or parked cars (traffic_mode:right=parking). One of them is enough. Left and right follow the riding direction of the lane; here the carriageway is on its right.',
     traffic_mode_foot:
       'Only if this segregated foot and cycle path is mapped as two lines and this is the cycleway line, with the footway (its own line) directly next to it: on the right in the drawing direction (traffic_mode:right=foot) or on the left (traffic_mode:left=foot). Otherwise do not tag it.',
   },

@@ -11,6 +11,7 @@ import {
   SURFACE_COLOR_ALLOWED,
   TRAFFIC_MODE_ALLOWED,
   TRUNK_MOTORWAY_CLASSES,
+  carriagewaySide,
   writeKeyForSide,
   highwayClass,
 } from '@tilda-geo/bicycle-infrastructure'
@@ -193,12 +194,68 @@ function trafficModeFromParking(parkingSide: (ctx: RuleContext) => string) {
   }
 }
 
-/** `traffic_mode` on this side is parking (tagged, or inferred from `parking:*` by TILDA) */
-function parkingOn(side: 'left' | 'right') {
-  return (ctx: RuleContext) =>
-    (ctx.value(`traffic_mode:${side}`) ??
-      (side === 'right' ? trafficModeFromParking((c) => c.side)(ctx)?.tilda : undefined) ??
-      ctx.result?.[`traffic_mode_${side}`]) === 'parking'
+type Side = 'left' | 'right'
+/** The side towards the carriageway, and the side away from it (kerb or sidewalk on the road) */
+type Role = 'road' | 'far'
+
+const ROAD_SIDES = new WeakMap<RuleContext, Side>()
+
+/**
+ * On which side of the lane the carriageway lies, in the left/right of its own tags, as TILDA
+ * reads it (`carriageway_side.lua`): left in the riding direction, so `right` e.g. for
+ * `cycleway:left` on `oneway=yes` or for a way of its own with `oneway=-1`.
+ */
+function roadSide(ctx: RuleContext): Side {
+  // every rule of the protection and parking sets asks: compute it once per context
+  const cached = ROAD_SIDES.get(ctx)
+  if (cached) return cached
+  const tags =
+    ctx.side === 'self'
+      ? ctx.tags
+      : {
+          _side: ctx.side,
+          _parent: ctx.tags,
+          oneway: ctx.value('oneway'),
+          'oneway:bicycle': ctx.value('oneway:bicycle'),
+        }
+  const side = carriagewaySide(tags as OsmTags).roadSide
+  ROAD_SIDES.set(ctx, side)
+  return side
+}
+
+function sideOf(role: Role, ctx: RuleContext): Side {
+  const road = roadSide(ctx)
+  return role === 'road' ? road : road === 'left' ? 'right' : 'left'
+}
+
+/**
+ * `traffic_mode` on this side is parking: tagged, read by TILDA, or (away from the carriageway)
+ * inferred from the road's `parking:<side>`
+ */
+function parkingOn(role: Role) {
+  return (ctx: RuleContext) => {
+    const side = sideOf(role, ctx)
+    return (
+      (ctx.value(`traffic_mode:${side}`) ??
+        (role === 'far' ? trafficModeFromParking((c) => c.side)(ctx)?.tilda : undefined) ??
+        ctx.result?.[`traffic_mode_${side}`]) === 'parking'
+    )
+  }
+}
+
+/**
+ * Rules for both carriageway sides: `rules(road, far)` gives the rules for a lane whose carriageway
+ * is on `road`; only the variant that matches the lane applies. Row ids name the tagged side
+ * (`separation_left` is `separation:left`), so the right row of a lane with the carriageway on its
+ * right asks what protects it.
+ */
+function forRoadSide(rules: (road: Side, far: Side) => Rule[]): Rule[] {
+  return (['left', 'right'] as const).flatMap((road) =>
+    rules(road, road === 'left' ? 'right' : 'left').map((rule): Rule => ({
+      ...rule,
+      unless: (ctx) => roadSide(ctx) !== road || (rule.unless?.(ctx) ?? false),
+    })),
+  )
 }
 
 /** Categories whose oneway default TILDA rates as reliable (lanes run with the traffic, bicycle roads are two-way) */
@@ -453,122 +510,132 @@ const LANE = define('lane', [
 ])
 
 /**
- * Parking next to the lane: the buffer to it; TILDA infers parking from `parking:<side>`. The
- * lines are set by law, so no marking; no buffer is left untagged (Radinfra FAQ), so a missing
- * one is `no`.
+ * Parking next to the lane, away from the carriageway: the buffer to it; TILDA infers parking from
+ * `parking:<side>`. The lines are set by law, so no marking; no buffer is left untagged (Radinfra
+ * FAQ), so a missing one is `no`. Usually that is the right side, the left one where the
+ * carriageway is on the right of the lane (`roadSide`).
  */
-const NEXT_TO_PARKING = define('nextToParking', [
-  // without parking TILDA has no traffic mode; so only needed where parking is not tagged on the road
-  {
-    id: 'traffic_mode_right',
-    key: 'traffic_mode:right',
-    options: TRAFFIC_MODE_OPTIONS,
-    strict: true,
-    tilda: field('traffic_mode_right'),
-    optional: true,
-    // TILDA reads the road's parking on the lane's side
-    derivedFrom: trafficModeFromParking((ctx) => ctx.side),
-    assumed: () => 'no',
-  },
-  {
-    id: 'buffer_right',
-    key: 'buffer:right',
-    options: (ctx) => ctx.profile.bufferOptions,
-    tilda: field('buffer_right'),
-    when: parkingOn('right'),
-    showWhenTagged: true,
-    assumed: () => 'no',
-  },
-])
+const NEXT_TO_PARKING = define(
+  'nextToParking',
+  forRoadSide((_road, far) => [
+    // without parking TILDA has no traffic mode; so only needed where parking is not tagged on the road
+    {
+      id: `traffic_mode_${far}`,
+      key: `traffic_mode:${far}`,
+      options: TRAFFIC_MODE_OPTIONS,
+      strict: true,
+      tilda: field(`traffic_mode_${far}`),
+      optional: true,
+      // TILDA reads the road's parking on the lane's side
+      derivedFrom: trafficModeFromParking((ctx) => ctx.side),
+      assumed: () => 'no',
+    },
+    {
+      id: `buffer_${far}`,
+      key: `buffer:${far}`,
+      options: (ctx) => ctx.profile.bufferOptions,
+      tilda: field(`buffer_${far}`),
+      when: parkingOn('far'),
+      showWhenTagged: true,
+      assumed: () => 'no',
+    },
+  ]),
+)
 
-/** `separation:left` protects the lane (`bollard`, `flex_post`, ...), as `cyclewayOnHighwayProtected` reads it */
-function protectiveSeparationLeft(ctx: RuleContext) {
-  const value = ctx.value('separation:left')
-  return value !== undefined && (PROTECTIVE_SEPARATION as readonly string[]).includes(value)
+/** `separation:<side>` protects the lane (`bollard`, `flex_post`, ...), as `cyclewayOnHighwayProtected` reads it */
+function protectiveSeparation(side: Side) {
+  return (ctx: RuleContext) => {
+    const value = ctx.value(`separation:${side}`)
+    return value !== undefined && (PROTECTIVE_SEPARATION as readonly string[]).includes(value)
+  }
 }
 
 /**
- * Protected lane. The first question is what protects it, as `cyclewayOnHighwayProtected` in
- * `bikelane_categories.lua` reads it: a barrier (`separation:left=bollard`, `flex_post`, ...) or
- * parked cars (`traffic_mode:left=parking`). Both rows are shown; each is optional once the other
- * one protects, so with neither both are missing. In Berlin (2026-11) 174 protected lanes have a
- * barrier, 63 parking and 29 both. `traffic_mode:right` is optional (it is rarely tagged, TILDA reads
- * parking on the right from `parking:*`); the right delimitation and the buffers follow parking.
- * Rows that wait for parking show up anyway once their key is tagged (`showWhenTagged`).
+ * Protected lane. The first question is what protects it towards the carriageway, as
+ * `cyclewayOnHighwayProtected` in `bikelane_categories.lua` reads it: a barrier
+ * (`separation:left=bollard`, `flex_post`, ...) or parked cars (`traffic_mode:left=parking`). Both
+ * rows are shown; each is optional once the other one protects, so with neither both are missing.
+ * In Berlin (2026-11) 174 protected lanes have a barrier, 63 parking and 29 both. The traffic mode
+ * away from the carriageway is optional (it is rarely tagged, TILDA reads parking there from
+ * `parking:*`); the delimitation and the buffers on that side follow parking. Rows that wait for
+ * parking show up anyway once their key is tagged (`showWhenTagged`). Left and right follow the
+ * riding direction (`roadSide`): the carriageway is usually left, right e.g. on the left of a
+ * one-way road.
  */
-function delimitation(): Rule[] {
+function delimitation(road: Side, far: Side): Rule[] {
+  const hint = road === 'left' ? 'protection' : 'protection_road_right'
   return [
     {
-      id: 'separation_left',
-      key: 'separation:left',
+      id: `separation_${road}`,
+      key: `separation:${road}`,
       options: PROTECTED_SEPARATION_OPTIONS,
       strict: true,
-      tilda: field('separation_left'),
-      optional: parkingOn('left'),
-      hint: 'protection',
+      tilda: field(`separation_${road}`),
+      optional: parkingOn('road'),
+      hint,
     },
     {
-      id: 'traffic_mode_left',
-      key: 'traffic_mode:left',
+      id: `traffic_mode_${road}`,
+      key: `traffic_mode:${road}`,
       options: TRAFFIC_MODE_OPTIONS,
       strict: true,
-      tilda: field('traffic_mode_left'),
-      optional: protectiveSeparationLeft,
-      hint: 'protection',
+      tilda: field(`traffic_mode_${road}`),
+      optional: protectiveSeparation(road),
+      hint,
     },
     {
-      id: 'marking_left',
-      key: 'marking:left',
+      id: `marking_${road}`,
+      key: `marking:${road}`,
       options: MARKING_OPTIONS,
       strict: true,
-      tilda: markingField('left'),
+      tilda: markingField(road),
     },
     // the buffer exists only towards parking
     {
-      id: 'buffer_left',
-      key: 'buffer:left',
+      id: `buffer_${road}`,
+      key: `buffer:${road}`,
       options: (ctx: RuleContext) => ctx.profile.bufferOptions,
-      tilda: field('buffer_left'),
-      when: parkingOn('left'),
+      tilda: field(`buffer_${road}`),
+      when: parkingOn('road'),
       showWhenTagged: true,
     },
     {
-      id: 'traffic_mode_right',
-      key: 'traffic_mode:right',
+      id: `traffic_mode_${far}`,
+      key: `traffic_mode:${far}`,
       options: TRAFFIC_MODE_OPTIONS,
       strict: true,
-      tilda: field('traffic_mode_right'),
+      tilda: field(`traffic_mode_${far}`),
       optional: true,
       derivedFrom: trafficModeFromParking((ctx) => ctx.side),
     },
     ...(
       [
         {
-          id: 'separation_right',
-          key: 'separation:right',
+          id: `separation_${far}`,
+          key: `separation:${far}`,
           options: SEPARATION_OPTIONS,
           strict: true,
+          tilda: field(`separation_${far}`),
         },
-        { id: 'marking_right', key: 'marking:right', options: MARKING_OPTIONS, strict: true },
         {
-          id: 'buffer_right',
-          key: 'buffer:right',
+          id: `marking_${far}`,
+          key: `marking:${far}`,
+          options: MARKING_OPTIONS,
+          strict: true,
+          tilda: markingField(far),
+        },
+        {
+          id: `buffer_${far}`,
+          key: `buffer:${far}`,
           options: (ctx: RuleContext) => ctx.profile.bufferOptions,
+          tilda: field(`buffer_${far}`),
         },
       ] as Rule[]
-    ).map((rule): Rule => ({
-      ...rule,
-      tilda:
-        rule.id === 'marking_right'
-          ? markingField('right')
-          : field(rule.id as 'separation_right' | 'buffer_right'),
-      when: parkingOn('right'),
-      showWhenTagged: true,
-    })),
+    ).map((rule): Rule => ({ ...rule, when: parkingOn('far'), showWhenTagged: true })),
   ]
 }
 
-const PROTECTION = define('protection', delimitation())
+const PROTECTION = define('protection', forRoadSide(delimitation))
 
 // TILDA reads both as one-way without `oneway` (normalize_oneway_tags.lua). The wiki differs:
 // `junction=roundabout` implies `oneway=yes`, `junction=circular` requires `oneway` to be tagged.

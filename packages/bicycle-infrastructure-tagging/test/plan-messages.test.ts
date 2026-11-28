@@ -101,7 +101,8 @@ describe('plan messages', () => {
       }
     }
     expect(entries).toBeGreaterThan(200)
-  })
+    // plans every category for many ways: about 2 s alone, more while the other test files run
+  }, 30_000)
 
   it('names the category by its label when given labels', () => {
     const plan = planCategoryChange(

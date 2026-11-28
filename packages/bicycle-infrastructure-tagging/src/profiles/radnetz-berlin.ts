@@ -63,6 +63,9 @@ const infraveloFeeds: Record<string, InfraveloAttribute[]> = {
 
   'nextToParking:traffic_mode_right': ['trennstreifen'],
   'nextToParking:buffer_right': ['trennstreifen'],
+  // the lane has the carriageway on its right (e.g. on the left of a one-way road)
+  'nextToParking:traffic_mode_left': ['trennstreifen'],
+  'nextToParking:buffer_left': ['trennstreifen'],
 
   'protection:traffic_mode_left': ['protek', 'trennstreifen'],
   'protection:traffic_mode_right': ['protek', 'trennstreifen'],

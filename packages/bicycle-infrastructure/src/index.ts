@@ -154,8 +154,9 @@ export {
   DIRECTIONAL_PARKING_INFERENCE_CATEGORIES,
   PARKING_ALLOWED,
 } from './derive/derive-traffic-mode.ts'
-// The side default of the processing (tilda-geo `6ec40d600`), for editors
-export { defaultSideRunsAgainstWay } from './derive/derive-oneway.ts'
+// The side default of the processing (tilda-geo `6ec40d600`) and the carriageway side of a lane
+// (tilda-geo e9dc14583), for editors
+export { carriagewaySide, defaultSideRunsAgainstWay } from './derive/derive-oneway.ts'
 export { categorizeBikelane, CATEGORY_DEFINITIONS } from './categories/bikelane-categories.ts'
 export { analyzeCategoryGaps } from './categories/analyze-category-gaps.ts'
 export type { CategoryGap, CategoryGapResult } from './categories/analyze-category-gaps.ts'

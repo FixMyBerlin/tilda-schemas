@@ -100,6 +100,11 @@ export type RequiredAttribute = {
   optional: boolean
   /** id of a text that says when the attribute applies at all */
   hint?: string
+  /**
+   * id of the label text when it differs from the label of `id` (`oneway_cycle_track` on a cycle
+   * track); `attributeLabel(attribute)` reads it
+   */
+  label?: string
   /** the dataset attributes this tag feeds, from the profile */
   feeds: string[]
 }

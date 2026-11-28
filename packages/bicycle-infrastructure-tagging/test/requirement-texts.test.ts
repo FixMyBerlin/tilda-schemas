@@ -114,8 +114,19 @@ describe('requirement texts', () => {
     for (const { attribute } of all) expect(ATTRIBUTE_IDS).toContain(attribute.id)
   })
 
+  it('every own label of an attribute has a text', () => {
+    const labels = new Set(all.flatMap(({ attribute }) => attribute.label ?? []))
+    expect([...labels].sort()).toEqual(['oneway_cycle_track', 'road_oneway'])
+    for (const language of LANGUAGES) {
+      for (const label of labels) expect(ATTRIBUTE_LABELS[language][label], label).toBeTruthy()
+    }
+  })
+
   it('there is no label for an id the engine never returns', () => {
-    for (const id of Object.keys(ATTRIBUTE_LABELS.de)) expect(ATTRIBUTE_IDS).toContain(id)
+    const labels = new Set(all.flatMap(({ attribute }) => attribute.label ?? []))
+    for (const id of Object.keys(ATTRIBUTE_LABELS.de)) {
+      expect([...ATTRIBUTE_IDS, ...labels]).toContain(id)
+    }
   })
 
   it('every note and hint the engine returns has a text in both languages', () => {

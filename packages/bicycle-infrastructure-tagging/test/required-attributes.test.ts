@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test'
 import { processBikelanes } from '@tilda-geo/bicycle-infrastructure'
 import {
+  attributeLabel,
   attributeNote,
   lookupKeys,
   onewayKey,
@@ -317,6 +318,32 @@ describe('requiredAttributes', () => {
       expect(attributes.traffic_mode_right).toBeUndefined()
       expect(attributes.buffer_right).toBeUndefined()
     })
+  })
+})
+
+describe('label of the direction row', () => {
+  const label = (attributes: ReturnType<typeof requiredAttributes>) =>
+    attributeLabel(
+      attributes.find((a) => a.id === 'oneway')!,
+      'de',
+    )
+
+  it('a cycle track asks for one-way or two-way (ERA 2010), other forms for the riding direction', () => {
+    const track = { highway: 'cycleway', is_sidepath: 'yes' }
+    expect(label(requiredAttributes(resultFor(track, 'self'), track))).toBe(
+      'Einrichtungs- oder Zweirichtungsradweg',
+    )
+    const shared = { highway: 'path', bicycle: 'designated', foot: 'designated', segregated: 'no' }
+    expect(label(requiredAttributes(resultFor(shared, 'self'), shared))).toBe(
+      'Einrichtungs- oder Zweirichtungsradweg',
+    )
+    const lane = {
+      highway: 'secondary',
+      'cycleway:right': 'lane',
+      'cycleway:right:lane': 'exclusive',
+    }
+    expect(label(requiredAttributes(resultFor(lane, 'right'), lane))).toBe('Fahrtrichtung')
+    expect(label(roadAttributes({ highway: 'residential' }))).toBe('Einbahnstraße')
   })
 })
 

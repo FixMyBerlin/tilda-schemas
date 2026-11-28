@@ -90,7 +90,7 @@ function AttributeTable({
                   data-testid="attribute-label"
                   title={attribute.id}
                 >
-                  {attributeLabel(attribute.id, 'de')}
+                  {attributeLabel(attribute, 'de')}
                 </span>
                 <Badge color={STATE_COLOR[attribute.state]} title={attribute.state}>
                   {attributeStateLabel(attribute.state, 'de')}

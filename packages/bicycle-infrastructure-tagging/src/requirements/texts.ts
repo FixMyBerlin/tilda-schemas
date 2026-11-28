@@ -25,7 +25,9 @@ export const ATTRIBUTE_LABELS: Texts = {
     sett_length: 'Größe der Pflastersteine (m)',
     surface_colour: 'Farbe der Oberfläche',
     traffic_sign: 'Verkehrsschild (oder keines)',
-    oneway: 'Einbahnstraße',
+    oneway: 'Fahrtrichtung',
+    oneway_cycle_track: 'Einrichtungs- oder Zweirichtungsradweg',
+    road_oneway: 'Einbahnstraße',
     oneway_bicycle: 'Einbahn für Fahrräder',
     dual_carriageway: 'Getrennte Fahrbahnen',
     is_sidepath: 'An einer Straße (Sidepath)',
@@ -52,7 +54,9 @@ export const ATTRIBUTE_LABELS: Texts = {
     sett_length: 'Sett stone size (m)',
     surface_colour: 'Surface colour',
     traffic_sign: 'Traffic sign (or none)',
-    oneway: 'Oneway',
+    oneway: 'Riding direction',
+    oneway_cycle_track: 'One-way or two-way cycle track',
+    road_oneway: 'Oneway',
     oneway_bicycle: 'Oneway for bicycles',
     dual_carriageway: 'Dual carriageway',
     is_sidepath: 'Along a road (sidepath)',
@@ -295,8 +299,15 @@ export const ATTRIBUTE_STATE_TEXTS: Texts = {
   },
 }
 
-/** The label of an attribute, or its id when there is no text. */
-export function attributeLabel(id: string, language: MessageLanguage): string {
+/**
+ * The label of an attribute, or its id when there is no text. Pass the attribute itself: some
+ * attributes have a label of their own (`RequiredAttribute.label`).
+ */
+export function attributeLabel(
+  attribute: string | { id: string; label?: string },
+  language: MessageLanguage,
+): string {
+  const id = typeof attribute === 'string' ? attribute : (attribute.label ?? attribute.id)
   return ATTRIBUTE_LABELS[language][id] ?? id
 }
 

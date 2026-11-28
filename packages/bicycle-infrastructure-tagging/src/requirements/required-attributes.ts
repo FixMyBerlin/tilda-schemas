@@ -84,6 +84,8 @@ type Rule = {
   note?: string | ((ctx: RuleContext) => string | undefined)
   /** id of the text that frames when the attribute applies at all, in every state */
   hint?: string
+  /** id of the label text, where it is not the label of `id` (`RequiredAttribute.label`) */
+  label?: (ctx: RuleContext) => string | undefined
   /**
    * The rule is the source of another key: `source:<key for this side>`, e.g. `source:cycleway:right:width`
    * (Radinfra FAQ decision: `source:` in front, not `cycleway:right:source:width`)
@@ -145,6 +147,11 @@ function isSeparateWayCategory(category: string) {
     /^(cycleway_|footAndCycleway|footwayBicycleYes)/.test(category) ||
     category === 'needsClarification'
   )
+}
+
+/** A cycle track (Radweg) in the sense of ERA 2010: own or next to the road, also with pedestrians */
+function isCycleTrack(category: string) {
+  return /^(cycleway_|footAndCycleway)/.test(category)
 }
 
 function isOnRoadLaneCategory(category: string) {
@@ -446,6 +453,9 @@ const COMMON = define('common', [
     preferredKey: 'oneway:bicycle',
     preferredKeyAlways: (ctx) => onewayKey(ctx.tags) === 'oneway:bicycle',
     note: (ctx) => (ctx.side !== 'self' ? 'oneway_side' : undefined),
+    // ERA 2010 says one-way or two-way only for cycle tracks (Radwege), shared foot and cycle paths
+    // included; lanes, bicycle roads and footways open to bicycles keep the plain label
+    label: (ctx) => (isCycleTrack(ctx.category) ? 'oneway_cycle_track' : undefined),
   },
 ])
 
@@ -877,6 +887,7 @@ function evaluate(rules: Rule[], ctx: RuleContext): RequiredAttribute[] {
       ...(rule.optionMeanings ? { optionMeanings: rule.optionMeanings(ctx) } : {}),
       optional,
       hint: rule.hint,
+      ...(rule.label?.(ctx) ? { label: rule.label(ctx) } : {}),
       feeds: [...(ctx.profile.feeds[`${ruleSet}:${rule.id}`] ?? [])],
     }
   })
@@ -979,6 +990,7 @@ const ROAD = define('road', [
       ctx.tags.junction === 'roundabout' ? { tag: 'junction=roundabout', tilda: 'yes' } : undefined,
     assumed: (ctx) => (onewayJunction(ctx) ? undefined : 'no'),
     note: 'oneway_road',
+    label: () => 'road_oneway',
     tilda: (ctx) => ctx.value('oneway') ?? (ctx.tags.junction === 'circular' ? 'yes' : undefined),
     guesses: ['yes'],
     overriddenBy: onewayBicycleTag,

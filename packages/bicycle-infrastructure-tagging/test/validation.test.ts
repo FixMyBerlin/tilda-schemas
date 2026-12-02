@@ -211,6 +211,27 @@ const CASES: Record<string, RuleCase> = {
     },
     options: RADNETZ,
   },
+  redundant_lane_tags: {
+    trigger: {
+      ...ROAD,
+      'cycleway:both': 'lane',
+      'cycleway:both:lane': 'advisory',
+      'cycleway:both:buffer:right': 'no',
+    },
+    // a real buffer width says something
+    quiet: {
+      ...ROAD,
+      'cycleway:both': 'lane',
+      'cycleway:both:lane': 'advisory',
+      'cycleway:both:buffer:right': '0.5',
+    },
+    options: RADNETZ,
+  },
+  lane_with_path_tags: {
+    trigger: { ...ROAD, 'cycleway:right': 'lane', 'cycleway:right:segregated': 'yes' },
+    quiet: { ...ROAD, 'cycleway:right': 'track', 'cycleway:right:segregated': 'yes' },
+    options: RADNETZ,
+  },
   redundant_traffic_mode_parking: {
     trigger: {
       ...ROAD,
@@ -233,6 +254,28 @@ const CASES: Record<string, RuleCase> = {
 const ids = (findings: Finding[]) => findings.map((finding) => finding.ruleId)
 
 describe('lanes: line and traffic mode', () => {
+  test('redundant lane tags: not a separation that keeps the footway away from the lane', () => {
+    const tags = {
+      highway: 'secondary',
+      'cycleway:right': 'lane',
+      'cycleway:right:lane': 'exclusive',
+      'cycleway:right:traffic_mode:right': 'foot',
+      'cycleway:right:separation:right': 'kerb',
+    }
+    expect(validateTags(tags, { ...RADNETZ, only: ['redundant_lane_tags'] })).toEqual([])
+  })
+
+  test('a lane with path tags under cycleway:both offers no track fix (it would change both sides)', () => {
+    const tags = {
+      highway: 'secondary',
+      'cycleway:both': 'lane',
+      'cycleway:both:lane': 'exclusive',
+      'cycleway:left:segregated': 'yes',
+    }
+    const [finding] = validateTags(tags, { ...RADNETZ, only: ['lane_with_path_tags'] })
+    expect(finding!.fixes.map((fix) => fix.remove)).toEqual([['cycleway:left:segregated']])
+  })
+
   test('a lane with the wrong line can fix the line or the kind of lane', () => {
     const tags = {
       ...ROAD,
@@ -251,6 +294,37 @@ describe('lanes: line and traffic mode', () => {
       { 'cycleway:right:marking:left': { from: 'solid_line', to: 'dashed_line' } },
       { 'cycleway:right:lane': { from: 'advisory', to: 'exclusive' } },
     ])
+  })
+
+  test('redundant lane tags: the default line, no marking, separation; not a line that differs', () => {
+    const tags = {
+      ...ROAD,
+      'cycleway:right': 'lane',
+      'cycleway:right:lane': 'exclusive',
+      'cycleway:right:marking:left': 'solid_line',
+      'cycleway:right:marking:right': 'dashed_line',
+      'cycleway:right:separation:right': 'kerb',
+      'cycleway:left': 'lane',
+      'cycleway:left:lane': 'advisory',
+      'cycleway:left:marking:left': 'solid_line',
+      'cycleway:left:surface:colour': 'no',
+    }
+    const [finding] = validateTags(tags, { ...RADNETZ, only: ['redundant_lane_tags'] })
+    expect(finding!.keys).toEqual([
+      'cycleway:right:marking:left',
+      'cycleway:right:separation:right',
+    ])
+  })
+
+  test('redundant lane tags leave protected lanes alone', () => {
+    const tags = {
+      ...ROAD,
+      'cycleway:right': 'lane',
+      'cycleway:right:separation:left': 'bollard',
+      'cycleway:right:buffer:left': 'no',
+      'cycleway:right:marking:left': 'solid_line',
+    }
+    expect(validateTags(tags, { ...RADNETZ, only: ['redundant_lane_tags'] })).toEqual([])
   })
 
   test('parked cars that protect a lane are not redundant: TILDA does not read them from the road', () => {

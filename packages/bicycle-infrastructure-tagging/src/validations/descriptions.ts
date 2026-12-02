@@ -72,6 +72,10 @@ export const RULE_DESCRIPTIONS: Record<MessageLanguage, Record<string, string>> 
       'Ein Radfahrstreifen (lane=exclusive) hat zur Fahrbahn eine gestrichelte Linie, oder ein Schutzstreifen (lane=advisory) eine durchgezogene oder doppelte. Die StVO legt die Linie mit der Art des Streifens fest, also ist eins der beiden Tags falsch. Nur die Seite zur Fahrbahn: zum Parken hin ist eine gestrichelte Linie normal.',
     redundant_traffic_mode_parking:
       'traffic_mode:<Seite>=parking an einem Radstreifen, obwohl TILDA das Parken schon aus parking:<Seite> der Straße liest: Ohne das Tag bleiben Kategorie und Verkehrsarten gleich. Das Tag ist eine zweite Stelle, die mit parking:* übereinstimmen muss.',
+    redundant_lane_tags:
+      'Tags an einem Radstreifen oder Radweg auf der Straßenlinie, die nur den Standard wiederholen: marking=no, die Linie, die die StVO für die Art des Streifens vorsieht (durchgezogen bei exclusive, gestrichelt bei advisory), buffer=no, separation an einem Radstreifen (er ist nur durch seine Linie abgegrenzt), separation=no an einem Radweg. Nicht an geschützten Radfahrstreifen. Ein Tag für beide Seiten (cycleway:both:) zählt nur, wenn es auf beiden überflüssig ist.',
+    lane_with_path_tags:
+      'cycleway:<Seite>=lane mit segregated oder traffic_mode:*=foot. Das sind Tags eines Weges im Seitenraum; TILDA liest dann einen getrennten Geh- und Radweg statt eines Radstreifens. Entweder sind die Tags falsch, oder es ist ein Radweg (track).',
     sidepath_line_against_traffic:
       'Ein eigener Weg für den Radverkehr im Seitenraum hat oneway=yes bzw. oneway:bicycle=yes (nur in Linienrichtung), aber seine Linie läuft gegen den Verkehr auf der Straßenseite daneben. Fast immer ist der Weg falsch herum gezeichnet. Braucht die Geometrie: Das Paket wählt die Straße (zuerst eine mit cycleway:<Seite>=separate, dann sidewalk:<Seite>=separate, dann die nächste) und vergleicht die Linienrichtung mit dem Verkehr auf dieser Seite. Keine Aussage an Kreisverkehren, auf der linken Seite von Einbahnstraßen und bei kurzen Stücken an Kreuzungen. Die Korrektur dreht den Weg um; yes bleibt.',
   },
@@ -138,6 +142,10 @@ export const RULE_DESCRIPTIONS: Record<MessageLanguage, Record<string, string>> 
       'A mandatory cycle lane (lane=exclusive) has a dashed line towards the carriageway, or an advisory lane (lane=advisory) a solid or double one. The traffic rules set the line by the kind of lane, so one of the two tags is wrong. Only the side towards the carriageway: a dashed line towards parking is normal.',
     redundant_traffic_mode_parking:
       'traffic_mode:<side>=parking on a cycle lane where TILDA already reads the parking from parking:<side> of the road: without the tag the category and the traffic modes stay the same. The tag is a second place that has to match parking:*.',
+    redundant_lane_tags:
+      'Tags on a cycle lane or track on the road line that only repeat the default: marking=no, the line the traffic rules set for the kind of lane (solid for exclusive, dashed for advisory), buffer=no, separation on a lane (it is delimited by its line only), separation=no on a track. Not on protected lanes. A key for both sides (cycleway:both:) counts only if it is redundant on both.',
+    lane_with_path_tags:
+      'cycleway:<side>=lane with segregated or traffic_mode:*=foot. These are tags of a path beside the road; TILDA then reads a segregated foot and cycle path instead of a lane. Either the tags are wrong, or it is a track.',
     sidepath_line_against_traffic:
       'A way of its own for cycling in the side space has oneway=yes or oneway:bicycle=yes (only in the line’s direction), but its line runs against the traffic on the road side next to it. Almost always the way is drawn the wrong way round. Needs the geometry: the package picks the road (first one with cycleway:<side>=separate, then sidewalk:<side>=separate, then the nearest) and compares the line’s direction with the traffic on that side. No finding at roundabouts, on the left of one-way roads and for short pieces at junctions. The fix reverses the way; yes stays.',
   },

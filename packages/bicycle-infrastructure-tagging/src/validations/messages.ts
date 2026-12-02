@@ -95,6 +95,10 @@ export const MESSAGES: Record<MessageLanguage, Record<string, string>> = {
       '{key}={value}: Ein Schutzstreifen (lane=advisory) hat eine gestrichelte Linie. Durchgezogen ist ein Radfahrstreifen (lane=exclusive).',
     redundant_traffic_mode_parking:
       '{key}=parking ist überflüssig: TILDA liest das Parken schon aus parking:* der Straße.',
+    redundant_lane_tags:
+      'Überflüssige Tags am Radstreifen: {keys}. Sie wiederholen nur den Standard (keine Markierung, die Linie der StVO, kein Puffer; ein Radstreifen hat keine separation).',
+    lane_with_path_tags:
+      'Radstreifen (lane) mit {keys}: Das sind Tags eines Radwegs im Seitenraum, TILDA liest dann keinen Radstreifen. Tags entfernen, oder ist es ein Radweg (track)?',
     'fix.remove_tags': '{keys} entfernen',
     'fix.reverse_way': 'Weg umdrehen (Richtung dann yes)',
     'fix.reverse_way_line': 'Weg umdrehen (yes bleibt)',
@@ -195,6 +199,10 @@ export const MESSAGES: Record<MessageLanguage, Record<string, string>> = {
       '{key}={value}: an advisory cycle lane (lane=advisory) has a dashed line. A solid line is a mandatory lane (lane=exclusive).',
     redundant_traffic_mode_parking:
       '{key}=parking is redundant: TILDA already reads the parking from parking:* of the road.',
+    redundant_lane_tags:
+      'Redundant tags on the cycle lane: {keys}. They only repeat the default (no marking, the line set by the traffic rules, no buffer; a lane has no separation).',
+    lane_with_path_tags:
+      'Cycle lane (lane) with {keys}: these are tags of a track beside the road, TILDA then reads no lane. Remove the tags, or is it a track?',
     'fix.remove_tags': 'Remove {keys}',
     'fix.reverse_way': 'Reverse the way (direction then yes)',
     'fix.reverse_way_line': 'Reverse the way (yes stays)',

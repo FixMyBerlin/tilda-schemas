@@ -138,10 +138,12 @@ describe('requirement texts', () => {
     }
     expect([...notes].sort()).toEqual([
       'dual_carriageway',
+      'lane_marking',
       'oneway_bicycle',
       'oneway_road',
       'oneway_side',
       'surface_colour',
+      'traffic_mode_parking',
     ])
     expect([...hints].sort()).toEqual(['protection', 'protection_road_right', 'traffic_mode_foot'])
     for (const language of LANGUAGES) {

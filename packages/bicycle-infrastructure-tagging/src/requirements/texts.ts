@@ -91,6 +91,10 @@ export const ATTRIBUTE_NOTES: Texts = {
     oneway_road: 'Nicht getaggt = Straße mit Gegenverkehr.',
     dual_carriageway:
       'Nicht getaggt = keine getrennte Richtungsfahrbahn. „yes“ taggen, wenn die Gegenrichtung eine eigene Linie ist.',
+    lane_marking:
+      'Nicht getaggt = {tag}, die Linie, die die StVO für diesen Streifen vorsieht. Nur taggen, wenn sie hier anders ist.',
+    traffic_mode_parking:
+      'Nicht getaggt = kein Parken neben dem Streifen. Nur „parking“ taggen, wenn dort geparkt wird; besser parking:* an der Straße.',
   },
   en: {
     generic: 'Not tagged = {tag}. Tag it only if it is different here.',
@@ -102,6 +106,10 @@ export const ATTRIBUTE_NOTES: Texts = {
     oneway_road: 'Not tagged = two-way road.',
     dual_carriageway:
       'Not tagged = no dual carriageway. Tag “yes” if the other direction is a separate way.',
+    lane_marking:
+      'Not tagged = {tag}, the line the traffic rules set for this kind of lane. Tag it only if it is different here.',
+    traffic_mode_parking:
+      'Not tagged = no parking next to the lane. Tag “parking” only if cars park there; better tag parking:* on the road.',
   },
 }
 

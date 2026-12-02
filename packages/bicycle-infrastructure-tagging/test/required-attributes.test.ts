@@ -171,7 +171,8 @@ describe('requiredAttributes', () => {
       )
       const ids = Object.keys(attributes)
       expect(ids.indexOf('separation_left')).toBeLessThan(ids.indexOf('traffic_mode_left'))
-      expect(ids.indexOf('traffic_mode_left')).toBeLessThan(ids.indexOf('traffic_mode_right'))
+      // the other side does not make a protected lane: not asked
+      expect(ids).not.toContain('traffic_mode_right')
       expect(attributes.separation_left).toMatchObject({
         state: 'missing',
         optional: false,
@@ -183,17 +184,24 @@ describe('requiredAttributes', () => {
         hint: 'protection',
       })
       expect(attributes.separation_left.options.slice(0, 2)).toEqual(['bollard', 'flex_post'])
-      expect(attributes.traffic_mode_right.optional).toBe(true)
-      expect(attributes.marking_left).toBeDefined()
+      expect(attributes.marking_left).toMatchObject({ state: 'missing', optional: false })
+      expect(attributes.marking_left.options).not.toContain('no')
     })
 
-    it('a barrier makes traffic_mode:left optional, parking makes separation:left optional', () => {
+    it('a barrier hides traffic_mode:left, parking makes separation:left optional', () => {
       const barrier = { ...base, 'separation:left': 'flex_post' }
       const withBarrier = byId(
         requiredAttributes(resultFor(barrier, 'self'), barrier, 'cyclewayOnHighwayProtected'),
       )
       expect(withBarrier.separation_left.state).toBe('ok')
-      expect(withBarrier.traffic_mode_left.optional).toBe(true)
+      expect(withBarrier.traffic_mode_left).toBeUndefined()
+      // a traffic mode that is tagged stays visible
+      const both = { ...barrier, 'traffic_mode:left': 'parking', 'traffic_mode:right': 'foot' }
+      const withBoth = byId(
+        requiredAttributes(resultFor(both, 'self'), both, 'cyclewayOnHighwayProtected'),
+      )
+      expect(withBoth.traffic_mode_left).toMatchObject({ state: 'ok', optional: true })
+      expect(withBoth.traffic_mode_right).toMatchObject({ state: 'ok', optional: true })
 
       const parking = { ...base, 'traffic_mode:left': 'parking', 'separation:left': 'kerb' }
       const withParking = byId(
@@ -258,27 +266,31 @@ describe('requiredAttributes', () => {
       'cycleway:left:separation:right': 'bollard',
     }
 
-    it('a left lane on a one-way road asks for separation:right and traffic_mode:right', () => {
+    it('a left lane on a one-way road asks for separation:right, traffic_mode:right only without a barrier', () => {
       const attributes = byId(
         requiredAttributes(resultFor(leftLane, 'left'), leftLane, 'cyclewayOnHighwayProtected'),
       )
       const ids = Object.keys(attributes)
-      expect(ids.indexOf('separation_right')).toBeLessThan(ids.indexOf('traffic_mode_right'))
       expect(attributes.separation_right).toMatchObject({
         key: 'cycleway:left:separation:right',
         state: 'ok',
         hint: 'protection_road_right',
       })
-      expect(attributes.traffic_mode_right).toMatchObject({
-        optional: true,
+      expect(attributes.marking_right.key).toBe('cycleway:left:marking:right')
+      expect(attributes.traffic_mode_right).toBeUndefined()
+      const parked = { ...leftLane, 'cycleway:left:separation:right': 'no' }
+      const withoutBarrier = byId(
+        requiredAttributes(resultFor(parked, 'left'), parked, 'cyclewayOnHighwayProtected'),
+      )
+      expect(withoutBarrier.traffic_mode_right).toMatchObject({
+        key: 'cycleway:left:traffic_mode:right',
+        state: 'missing',
+        optional: false,
         hint: 'protection_road_right',
       })
-      // the road's parking is on the kerb side, the left of the lane, with the buffer and delimitation there
-      expect(attributes.traffic_mode_left).toMatchObject({
-        state: 'inherited',
-        source: 'parking:left=lane',
-        optional: true,
-      })
+      // the road's parking is on the kerb side, the left of the lane: no traffic mode row there,
+      // but the buffer and delimitation
+      expect(attributes.traffic_mode_left).toBeUndefined()
       expect(ids).toEqual(expect.arrayContaining(['separation_left', 'buffer_left']))
       expect(ids).not.toContain('buffer_right')
     })
@@ -297,7 +309,8 @@ describe('requiredAttributes', () => {
         state: 'ok',
         hint: 'protection_road_right',
       })
-      expect(attributes.traffic_mode_right.optional).toBe(true)
+      expect(attributes.traffic_mode_right).toBeUndefined()
+      expect(attributes.marking_right.state).toBe('missing')
       expect(attributes.separation_left).toBeUndefined()
     })
 
@@ -317,6 +330,43 @@ describe('requiredAttributes', () => {
       expect(attributes.buffer_left.key).toBe('cycleway:left:buffer:left')
       expect(attributes.traffic_mode_right).toBeUndefined()
       expect(attributes.buffer_right).toBeUndefined()
+    })
+  })
+})
+
+describe('lanes on the road: the line towards the carriageway', () => {
+  const road = { highway: 'secondary', 'cycleway:right': 'lane' }
+
+  it('assumes the line the law sets for the kind of lane', () => {
+    for (const [lane, line] of [
+      ['exclusive', 'solid_line'],
+      ['advisory', 'dashed_line'],
+    ]) {
+      const tags = { ...road, 'cycleway:right:lane': lane! }
+      const attributes = byId(requiredAttributes(resultFor(tags, 'right'), tags))
+      expect(attributes.marking_left).toMatchObject({
+        key: 'cycleway:right:marking:left',
+        state: 'assumed',
+        default: `cycleway:right:marking:left=${line}`,
+        note: 'lane_marking',
+      })
+      expect(attributes.marking_left.options).not.toContain(line)
+      expect(attributes.marking_right).toBeUndefined()
+    }
+  })
+
+  it('has no line row while the kind of lane is open', () => {
+    const attributes = byId(requiredAttributes(resultFor(road, 'right'), road))
+    expect(attributes.marking_left).toBeUndefined()
+  })
+
+  it('offers only parking next to the lane, the default is no traffic mode', () => {
+    const tags = { ...road, 'cycleway:right:lane': 'exclusive' }
+    const attributes = byId(requiredAttributes(resultFor(tags, 'right'), tags))
+    expect(attributes.traffic_mode_right).toMatchObject({
+      state: 'assumed',
+      options: ['parking'],
+      note: 'traffic_mode_parking',
     })
   })
 })

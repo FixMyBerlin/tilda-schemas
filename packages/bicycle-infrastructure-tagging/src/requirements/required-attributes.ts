@@ -216,18 +216,28 @@ function roadSide(ctx: RuleContext): Side {
   // every rule of the protection and parking sets asks: compute it once per context
   const cached = ROAD_SIDES.get(ctx)
   if (cached) return cached
-  const tags =
-    ctx.side === 'self'
-      ? ctx.tags
-      : {
-          _side: ctx.side,
-          _parent: ctx.tags,
-          oneway: ctx.value('oneway'),
-          'oneway:bicycle': ctx.value('oneway:bicycle'),
-        }
-  const side = carriagewaySide(tags as OsmTags).roadSide
+  const side = laneRoadSide(ctx.tags, ctx.side, ctx.prefix)
   ROAD_SIDES.set(ctx, side)
   return side
+}
+
+/**
+ * The side of a lane (a road side, or a way of its own) towards the carriageway, in the left/right
+ * of the lane's own tags (`cycleway:left:separation:<this>`), as TILDA reads it
+ */
+export function laneRoadSide(tags: OsmTags, side: ResultSide, prefix: string | null): Side {
+  if (side === 'self') return carriagewaySide(tags).roadSide
+  const value = (key: string) =>
+    lookupKeys(key, side, prefix)
+      .map((k) => tags[k])
+      .find((v) => v !== undefined)
+  const laneTags = {
+    _side: side,
+    _parent: tags,
+    oneway: value('oneway'),
+    'oneway:bicycle': value('oneway:bicycle'),
+  }
+  return carriagewaySide(laneTags as unknown as OsmTags).roadSide
 }
 
 function sideOf(role: Role, ctx: RuleContext): Side {
@@ -508,6 +518,21 @@ const SEPARATE_WAY = define('separateWay', [
   },
 ])
 
+/**
+ * The line towards the carriageway that the law sets for the kind of lane: a solid line for a
+ * Radfahrstreifen (`lane=exclusive`), a dashed one for a Schutzstreifen (`lane=advisory`). The
+ * other one is the error `lane_marking_mismatch`.
+ */
+export const LANE_MARKING_DEFAULT: Readonly<Record<string, string>> = {
+  exclusive: 'solid_line',
+  advisory: 'dashed_line',
+}
+
+/** `cyclewayOnHighway_exclusive` → `exclusive`; nothing for `_advisoryOrExclusive` */
+function laneKind(ctx: RuleContext) {
+  return ctx.category.match(/^cyclewayOnHighway_(advisory|exclusive)$/)?.[1]
+}
+
 const LANE = define('lane', [
   // TILDA has `_advisory` / `_exclusive` only from this tag, so the category is no source for it
   {
@@ -517,6 +542,22 @@ const LANE = define('lane', [
     strict: true,
     when: (ctx) => ctx.category.startsWith('cyclewayOnHighway_'),
   },
+  // the line the law sets is the default: shown, not missing, the mapper only tags what differs
+  ...forRoadSide((road) => [
+    {
+      id: `marking_${road}`,
+      key: `marking:${road}`,
+      options: [...MARKING_ALLOWED],
+      tilda: markingField(road),
+      assumed: (ctx) => {
+        const kind = laneKind(ctx)
+        return kind ? LANE_MARKING_DEFAULT[kind] : undefined
+      },
+      note: 'lane_marking',
+      when: (ctx) => laneKind(ctx) !== undefined,
+      showWhenTagged: true,
+    },
+  ]),
 ])
 
 /**
@@ -539,6 +580,9 @@ const NEXT_TO_PARKING = define(
       // TILDA reads the road's parking on the lane's side
       derivedFrom: trafficModeFromParking((ctx) => ctx.side),
       assumed: () => 'no',
+      // checked on site: only parked cars are worth a tag, anything else stays untagged
+      assumedOptions: ['parking'],
+      note: 'traffic_mode_parking',
     },
     {
       id: `buffer_${far}`,
@@ -563,11 +607,13 @@ function protectiveSeparation(side: Side) {
 /**
  * Protected lane. The first question is what protects it towards the carriageway, as
  * `cyclewayOnHighwayProtected` in `bikelane_categories.lua` reads it: a barrier
- * (`separation:left=bollard`, `flex_post`, ...) or parked cars (`traffic_mode:left=parking`). Both
- * rows are shown; each is optional once the other one protects, so with neither both are missing.
- * In Berlin (2026-11) 174 protected lanes have a barrier, 63 parking and 29 both. The traffic mode
- * away from the carriageway is optional (it is rarely tagged, TILDA reads parking there from
- * `parking:*`); the delimitation and the buffers on that side follow parking. Rows that wait for
+ * (`separation:left=bollard`, `flex_post`, ...) or parked cars (`traffic_mode:left=parking`). The
+ * traffic mode is asked only without a barrier; the separation is optional once parked cars
+ * protect, so with neither both are missing. In Berlin (2026-11) 174 protected lanes have a
+ * barrier, 63 parking and 29 both. The marking towards the carriageway is always asked, without
+ * `no`. The traffic mode away from the carriageway does not matter for the category: it shows only
+ * when tagged (TILDA reads parking there from `parking:*`); the delimitation and the buffers on
+ * that side follow parking. Rows that wait for
  * parking show up anyway once their key is tagged (`showWhenTagged`). Left and right follow the
  * riding direction (`roadSide`): the carriageway is usually left, right e.g. on the left of a
  * one-way road.
@@ -584,20 +630,24 @@ function delimitation(road: Side, far: Side): Rule[] {
       optional: parkingOn('road'),
       hint,
     },
+    // parked cars protect the lane only where no barrier does: with a barrier the row is not asked
     {
       id: `traffic_mode_${road}`,
       key: `traffic_mode:${road}`,
       options: TRAFFIC_MODE_OPTIONS,
       strict: true,
       tilda: field(`traffic_mode_${road}`),
+      when: (ctx) => !protectiveSeparation(road)(ctx),
+      showWhenTagged: true,
       optional: protectiveSeparation(road),
       hint,
     },
+    // a protected lane always has a line towards the carriageway: no `no` (a tagged `no` is the
+    // validation `protected_lane_without_marking`)
     {
       id: `marking_${road}`,
       key: `marking:${road}`,
-      options: MARKING_OPTIONS,
-      strict: true,
+      options: [...MARKING_ALLOWED],
       tilda: markingField(road),
     },
     // the buffer exists only towards parking
@@ -609,6 +659,7 @@ function delimitation(road: Side, far: Side): Rule[] {
       when: parkingOn('road'),
       showWhenTagged: true,
     },
+    // what is on the other side does not make a protected lane: only shown when tagged
     {
       id: `traffic_mode_${far}`,
       key: `traffic_mode:${far}`,
@@ -616,6 +667,8 @@ function delimitation(road: Side, far: Side): Rule[] {
       strict: true,
       tilda: field(`traffic_mode_${far}`),
       optional: true,
+      when: () => false,
+      showWhenTagged: true,
       derivedFrom: trafficModeFromParking((ctx) => ctx.side),
     },
     ...(

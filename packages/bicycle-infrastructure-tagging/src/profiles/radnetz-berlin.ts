@@ -60,6 +60,8 @@ const infraveloFeeds: Record<string, InfraveloAttribute[]> = {
   'separateWay:traffic_mode_foot': ['fuehr'],
 
   'lane:lane': ['fuehr'],
+  'lane:marking_left': ['trennstreifen'],
+  'lane:marking_right': ['trennstreifen'],
 
   'nextToParking:traffic_mode_right': ['trennstreifen'],
   'nextToParking:buffer_right': ['trennstreifen'],

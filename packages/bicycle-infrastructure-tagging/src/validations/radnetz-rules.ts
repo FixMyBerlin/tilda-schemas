@@ -10,6 +10,7 @@ import {
 } from '../widths/part-widths.ts'
 import { contraflowWithoutDirection, cyclewayOnewayFindings } from './cycleway-oneway.ts'
 import { removeTagsFix, setTagFix } from './fix.ts'
+import { LANE_RULES } from './lane-rules.ts'
 import type { Rule, RuleHit } from './types.ts'
 
 /**
@@ -392,4 +393,5 @@ export const RADNETZ_RULES: readonly Rule[] = [
   sidewalkSharedPath,
   onewayReverseWay,
   sidepathLineAgainstTraffic,
+  ...LANE_RULES,
 ]

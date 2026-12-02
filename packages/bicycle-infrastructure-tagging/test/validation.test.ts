@@ -180,9 +180,89 @@ const CASES: Record<string, RuleCase> = {
     quiet: { highway: 'cycleway', oneway: 'no' },
     options: { ...RADNETZ, lineRelation: { side: 'right', line: 'against_traffic' } },
   },
+  protected_lane_without_marking: {
+    trigger: {
+      ...ROAD,
+      'cycleway:right': 'lane',
+      'cycleway:right:separation:left': 'bollard',
+      'cycleway:right:marking:left': 'no',
+    },
+    quiet: {
+      ...ROAD,
+      'cycleway:right': 'lane',
+      'cycleway:right:separation:left': 'bollard',
+      'cycleway:right:marking:left': 'solid_line',
+    },
+    options: RADNETZ,
+  },
+  lane_marking_mismatch: {
+    trigger: {
+      ...ROAD,
+      'cycleway:right': 'lane',
+      'cycleway:right:lane': 'exclusive',
+      'cycleway:right:marking:left': 'dashed_line',
+    },
+    // a dashed line towards parking is normal
+    quiet: {
+      ...ROAD,
+      'cycleway:right': 'lane',
+      'cycleway:right:lane': 'exclusive',
+      'cycleway:right:marking:right': 'dashed_line',
+    },
+    options: RADNETZ,
+  },
+  redundant_traffic_mode_parking: {
+    trigger: {
+      ...ROAD,
+      'parking:right': 'lane',
+      'cycleway:right': 'lane',
+      'cycleway:right:lane': 'exclusive',
+      'cycleway:right:traffic_mode:right': 'parking',
+    },
+    // without parking:right the tag is the only source
+    quiet: {
+      ...ROAD,
+      'cycleway:right': 'lane',
+      'cycleway:right:lane': 'exclusive',
+      'cycleway:right:traffic_mode:right': 'parking',
+    },
+    options: RADNETZ,
+  },
 }
 
 const ids = (findings: Finding[]) => findings.map((finding) => finding.ruleId)
+
+describe('lanes: line and traffic mode', () => {
+  test('a lane with the wrong line can fix the line or the kind of lane', () => {
+    const tags = {
+      ...ROAD,
+      'cycleway:right': 'lane',
+      'cycleway:right:lane': 'advisory',
+      'cycleway:right:marking:left': 'solid_line',
+    }
+    const [finding] = validateTags(tags, { ...RADNETZ, only: ['lane_marking_mismatch'] })
+    expect(finding).toMatchObject({
+      severity: 'error',
+      scope: 'right',
+      keys: ['cycleway:right:lane', 'cycleway:right:marking:left'],
+      message: { code: 'lane_marking_mismatch.advisory' },
+    })
+    expect(finding!.fixes.map((fix) => fix.change)).toEqual([
+      { 'cycleway:right:marking:left': { from: 'solid_line', to: 'dashed_line' } },
+      { 'cycleway:right:lane': { from: 'advisory', to: 'exclusive' } },
+    ])
+  })
+
+  test('parked cars that protect a lane are not redundant: TILDA does not read them from the road', () => {
+    const tags = {
+      ...ROAD,
+      'parking:right': 'lane',
+      'cycleway:right': 'track',
+      'cycleway:right:traffic_mode:left': 'parking',
+    }
+    expect(validateTags(tags, { ...RADNETZ, only: ['redundant_traffic_mode_parking'] })).toEqual([])
+  })
+})
 
 describe('the catalogue', () => {
   test('every rule has an id once, and a case in this file', () => {

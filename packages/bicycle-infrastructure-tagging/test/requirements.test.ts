@@ -112,7 +112,8 @@ describe('profiles', () => {
     expect(options).toContain('bollard')
     expect(options).not.toContain('kerb;bollard')
     expect(options).not.toContain('yes')
-    expect(withModes.find((a) => a.id === 'marking_left')!.options).toContain('no')
+    // a protected lane always has a line towards the carriageway
+    expect(withModes.find((a) => a.id === 'marking_left')!.options).not.toContain('no')
   })
 
   it('the Radnetz profile offers its damage signs next to the category signs', () => {

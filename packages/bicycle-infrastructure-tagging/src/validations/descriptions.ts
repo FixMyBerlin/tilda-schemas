@@ -66,6 +66,12 @@ export const RULE_DESCRIPTIONS: Record<MessageLanguage, Record<string, string>> 
       'cycleway:…:oneway nennt die Richtung, in der der Radfahrstreifen dieser Seite ohnehin fährt. Das Tag ist überflüssig. Bei Radwegen im Seitenraum (track) bleibt es: dort sagt es auch, dass der Radweg nicht in beide Richtungen befahren wird.',
     oneway_reverse_way:
       'Ein eigener Weg für den Radverkehr (Radweg, Geh- und Radweg, Gehweg mit Rad frei, keine Straßenmittellinie) hat oneway:bicycle=-1 oder oneway=-1 ohne oneway:bicycle: Radverkehr fährt gegen die Linienrichtung. Besser den Weg umdrehen und yes taggen. Dann zeigt die Linie in Fahrtrichtung, und ein Weg, der versehentlich falsch herum gezeichnet ist (etwa neben einem separat gemappten Gehweg, bei dem die Richtung egal ist), fällt eher auf. Die Korrektur dreht den Weg um; alle oneway-Tags wechseln yes ↔ -1.',
+    protected_lane_without_marking:
+      'Ein geschützter Radfahrstreifen hat zur Fahrbahn marking:<Seite>=no. Er hat Poller, Leitboys oder parkende Autos zur Fahrbahn und fast immer zusätzlich eine weiße Linie; die gehört in marking:*, die Trennung in separation:*.',
+    lane_marking_mismatch:
+      'Ein Radfahrstreifen (lane=exclusive) hat zur Fahrbahn eine gestrichelte Linie, oder ein Schutzstreifen (lane=advisory) eine durchgezogene oder doppelte. Die StVO legt die Linie mit der Art des Streifens fest, also ist eins der beiden Tags falsch. Nur die Seite zur Fahrbahn: zum Parken hin ist eine gestrichelte Linie normal.',
+    redundant_traffic_mode_parking:
+      'traffic_mode:<Seite>=parking an einem Radstreifen, obwohl TILDA das Parken schon aus parking:<Seite> der Straße liest: Ohne das Tag bleiben Kategorie und Verkehrsarten gleich. Das Tag ist eine zweite Stelle, die mit parking:* übereinstimmen muss.',
     sidepath_line_against_traffic:
       'Ein eigener Weg für den Radverkehr im Seitenraum hat oneway=yes bzw. oneway:bicycle=yes (nur in Linienrichtung), aber seine Linie läuft gegen den Verkehr auf der Straßenseite daneben. Fast immer ist der Weg falsch herum gezeichnet. Braucht die Geometrie: Das Paket wählt die Straße (zuerst eine mit cycleway:<Seite>=separate, dann sidewalk:<Seite>=separate, dann die nächste) und vergleicht die Linienrichtung mit dem Verkehr auf dieser Seite. Keine Aussage an Kreisverkehren, auf der linken Seite von Einbahnstraßen und bei kurzen Stücken an Kreuzungen. Die Korrektur dreht den Weg um; yes bleibt.',
   },
@@ -126,6 +132,12 @@ export const RULE_DESCRIPTIONS: Record<MessageLanguage, Record<string, string>> 
       'cycleway:…:oneway names the direction the bike lane on this side runs in anyway. The tag is not needed. Cycle tracks (track) keep it: there it also says that the track is not used in both directions.',
     oneway_reverse_way:
       'A way of its own for cycling (a cycleway, a foot and cycle path, a footway with bicycles allowed, not a road centerline) has oneway:bicycle=-1, or oneway=-1 without oneway:bicycle: bicycles ride against the line. Better reverse the way and tag yes. Then the line points in the riding direction, and a way drawn the wrong way round by mistake (for example next to a separately mapped sidewalk, whose direction does not matter) is easier to spot. The fix reverses the way; every oneway tag flips yes ↔ -1.',
+    protected_lane_without_marking:
+      'A protected cycle lane has marking:<side>=no towards the carriageway. It has bollards, posts or parked cars towards the carriageway and nearly always a white line too; the line belongs in marking:*, the barrier in separation:*.',
+    lane_marking_mismatch:
+      'A mandatory cycle lane (lane=exclusive) has a dashed line towards the carriageway, or an advisory lane (lane=advisory) a solid or double one. The traffic rules set the line by the kind of lane, so one of the two tags is wrong. Only the side towards the carriageway: a dashed line towards parking is normal.',
+    redundant_traffic_mode_parking:
+      'traffic_mode:<side>=parking on a cycle lane where TILDA already reads the parking from parking:<side> of the road: without the tag the category and the traffic modes stay the same. The tag is a second place that has to match parking:*.',
     sidepath_line_against_traffic:
       'A way of its own for cycling in the side space has oneway=yes or oneway:bicycle=yes (only in the line’s direction), but its line runs against the traffic on the road side next to it. Almost always the way is drawn the wrong way round. Needs the geometry: the package picks the road (first one with cycleway:<side>=separate, then sidewalk:<side>=separate, then the nearest) and compares the line’s direction with the traffic on that side. No finding at roundabouts, on the left of one-way roads and for short pieces at junctions. The fix reverses the way; yes stays.',
   },

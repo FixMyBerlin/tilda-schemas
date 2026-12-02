@@ -162,15 +162,6 @@ export const EXPECTED_UNREACHABLE: UnreachableRule[] = [
   },
   {
     reason:
-      'A protected lane must not carry segregated (LUA); the planner adds and changes tags, it does not remove them',
-    applies: (t, c) =>
-      t.categoryId === 'cyclewayOnHighwayProtected' &&
-      (isRoadSide(c)
-        ? c.tags['cycleway:right:segregated'] !== undefined
-        : c.tags.segregated !== undefined),
-  },
-  {
-    reason:
       'A foot and cycle path sign (DE:240 / DE:241) on the side makes it a foot and cycle path; the planner does not remove an observed sign for a lane',
     applies: (t, c) =>
       /^cyclewayOnHighway_(advisory|exclusive)$/.test(t.categoryId) &&

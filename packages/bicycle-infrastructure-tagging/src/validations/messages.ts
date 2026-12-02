@@ -85,6 +85,16 @@ export const MESSAGES: Record<MessageLanguage, Record<string, string>> = {
     'sidepath_line_against_traffic.right':
       '{key}=yes: Radverkehr fährt nur in Linienrichtung, aber die Linie läuft gegen den Verkehr auf der rechten Straßenseite daneben. Meist ist der Weg falsch herum gezeichnet.',
     // fixes
+    // radnetz: lanes
+    protected_lane_without_marking:
+      '{key}=no: Ein geschützter Radfahrstreifen hat fast immer eine Linie zur Fahrbahn. Bitte prüfen; die Trennung (Poller, Leitboys) gehört in separation:*.',
+    lane_marking_mismatch: 'Die Linie zur Fahrbahn passt nicht zur Art des Streifens.',
+    'lane_marking_mismatch.exclusive':
+      '{key}={value}: Ein Radfahrstreifen (lane=exclusive) hat eine durchgezogene Linie. Gestrichelt ist ein Schutzstreifen (lane=advisory).',
+    'lane_marking_mismatch.advisory':
+      '{key}={value}: Ein Schutzstreifen (lane=advisory) hat eine gestrichelte Linie. Durchgezogen ist ein Radfahrstreifen (lane=exclusive).',
+    redundant_traffic_mode_parking:
+      '{key}=parking ist überflüssig: TILDA liest das Parken schon aus parking:* der Straße.',
     'fix.remove_tags': '{keys} entfernen',
     'fix.reverse_way': 'Weg umdrehen (Richtung dann yes)',
     'fix.reverse_way_line': 'Weg umdrehen (yes bleibt)',
@@ -175,6 +185,16 @@ export const MESSAGES: Record<MessageLanguage, Record<string, string>> = {
       '{key}=yes: bicycles ride only in the line’s direction, but the line runs against the traffic on the left side of the road next to it. Most likely the way is drawn the wrong way round.',
     'sidepath_line_against_traffic.right':
       '{key}=yes: bicycles ride only in the line’s direction, but the line runs against the traffic on the right side of the road next to it. Most likely the way is drawn the wrong way round.',
+    // radnetz: lanes
+    protected_lane_without_marking:
+      '{key}=no: a protected cycle lane nearly always has a line towards the carriageway. Please check; the barrier (bollards, posts) belongs in separation:*.',
+    lane_marking_mismatch: 'The line towards the carriageway does not fit the kind of lane.',
+    'lane_marking_mismatch.exclusive':
+      '{key}={value}: a mandatory cycle lane (lane=exclusive) has a solid line. A dashed line is an advisory lane (lane=advisory).',
+    'lane_marking_mismatch.advisory':
+      '{key}={value}: an advisory cycle lane (lane=advisory) has a dashed line. A solid line is a mandatory lane (lane=exclusive).',
+    redundant_traffic_mode_parking:
+      '{key}=parking is redundant: TILDA already reads the parking from parking:* of the road.',
     'fix.remove_tags': 'Remove {keys}',
     'fix.reverse_way': 'Reverse the way (direction then yes)',
     'fix.reverse_way_line': 'Reverse the way (yes stays)',

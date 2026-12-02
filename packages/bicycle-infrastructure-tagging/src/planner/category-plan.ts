@@ -369,8 +369,73 @@ function geometryConflict(tags: OsmTags, code: PlanConflictCode): PlanConflict {
   }
 }
 
+/**
+ * A way for bicycles only (a cycleway, a protected lane) has no `segregated`: that key says how
+ * pedestrians share the way. A wrong `segregated=yes` (a track with a kerb to the footway, tagged
+ * as segregated) is removed rather than worked around with other tags.
+ */
+const NOT_FOR_BICYCLES_ONLY = ['segregated']
+
+function bicyclesOnly(target: string) {
+  return target.startsWith('cycleway_') || target === 'cyclewayOnHighwayProtected'
+}
+
 /** One plan to reach `target` on `side`, with the tags `fixed` must contain (bare keys). */
 function planOne(
+  tags: OsmTags,
+  target: string,
+  side: ResultSide,
+  fixed: Readonly<Record<string, string>>,
+  ids: VariantIds,
+  lifecycle?: PlanLifecycle,
+): CategoryChangePlan {
+  const plan = planWithEdits(tags, target, side, fixed, ids, lifecycle)
+  if (!bicyclesOnly(target)) return plan
+  const keys = NOT_FOR_BICYCLES_ONLY.map((key) => writeKeyForSide(key, side, 'cycleway')).filter(
+    (key) => tags[key] !== undefined && fixed[key] === undefined,
+  )
+  if (!keys.length) return plan
+  const without = { ...tags }
+  for (const key of keys) delete without[key]
+  const stripped = planWithEdits(without, target, side, fixed, ids, lifecycle)
+  if (!stripped.aligned) return plan
+  return {
+    ...stripped,
+    currentCategoryId: plan.currentCategoryId,
+    remove: [...keys, ...stripped.remove],
+  }
+}
+
+/**
+ * Drops planned adds of `keys` the plan does not need to reach its target (the core asks for
+ * `bicycle` and `foot` with `segregated=yes`; on the cycleway line of two lines pedestrians use the
+ * other line).
+ */
+function withoutUnneededAdds(
+  tags: OsmTags,
+  plan: CategoryChangePlan,
+  side: ResultSide,
+  keys: readonly string[],
+): CategoryChangePlan {
+  if (!plan.aligned) return plan
+  let current = plan
+  for (const key of keys) {
+    const add = current.add.filter(
+      (entry) => !(entry.key === key && entry.code === 'category_requirement'),
+    )
+    if (add.length === current.add.length) continue
+    const candidate = { ...current, add }
+    if (
+      categoryForSide(applyCategoryPlan(tags, candidate), side, plan.targetCategoryId) ===
+      plan.targetCategoryId
+    ) {
+      current = candidate
+    }
+  }
+  return current
+}
+
+function planWithEdits(
   tags: OsmTags,
   target: string,
   side: ResultSide,
@@ -478,7 +543,7 @@ export function planForMappingChoice(
     delete fixed['traffic_mode:right']
     fixed['traffic_mode:left'] = 'foot'
   }
-  return planOne(
+  const plan = planOne(
     tags,
     resolved.categoryId,
     side,
@@ -486,6 +551,9 @@ export function planForMappingChoice(
     { choiceId: resolved.id },
     resolved.lifecycle,
   )
+  return resolved.choice.lines === 'two'
+    ? withoutUnneededAdds(tags, plan, side, ['bicycle', 'foot'])
+    : plan
 }
 
 /**

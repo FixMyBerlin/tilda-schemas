@@ -66,6 +66,8 @@ export const RULE_DESCRIPTIONS: Record<MessageLanguage, Record<string, string>> 
       'cycleway:…:oneway nennt die Richtung, in der der Radfahrstreifen dieser Seite ohnehin fährt. Das Tag ist überflüssig. Bei Radwegen im Seitenraum (track) bleibt es: dort sagt es auch, dass der Radweg nicht in beide Richtungen befahren wird.',
     oneway_reverse_way:
       'Ein eigener Weg für den Radverkehr (Radweg, Geh- und Radweg, Gehweg mit Rad frei, keine Straßenmittellinie) hat oneway:bicycle=-1 oder oneway=-1 ohne oneway:bicycle: Radverkehr fährt gegen die Linienrichtung. Besser den Weg umdrehen und yes taggen. Dann zeigt die Linie in Fahrtrichtung, und ein Weg, der versehentlich falsch herum gezeichnet ist (etwa neben einem separat gemappten Gehweg, bei dem die Richtung egal ist), fällt eher auf. Die Korrektur dreht den Weg um; alle oneway-Tags wechseln yes ↔ -1.',
+    protected_lane_foot_next_to_it:
+      'Ein geschützter Radfahrstreifen hat auf der fahrbahnfernen Seite traffic_mode:<Seite>=foot. Er liegt auf der Fahrbahn, dort ist immer der Bordstein; das Tag ist überflüssig. Bei einer eigenen Linie ohne Trennung zum Gehweg liest TILDA den Weg als getrennten Geh- und Radweg. Die Korrektur entfernt das Tag.',
     protected_lane_without_marking:
       'Ein geschützter Radfahrstreifen hat zur Fahrbahn marking:<Seite>=no. Er hat Poller, Leitboys oder parkende Autos zur Fahrbahn und fast immer zusätzlich eine weiße Linie; die gehört in marking:*, die Trennung in separation:*.',
     lane_marking_mismatch:
@@ -136,6 +138,8 @@ export const RULE_DESCRIPTIONS: Record<MessageLanguage, Record<string, string>> 
       'cycleway:…:oneway names the direction the bike lane on this side runs in anyway. The tag is not needed. Cycle tracks (track) keep it: there it also says that the track is not used in both directions.',
     oneway_reverse_way:
       'A way of its own for cycling (a cycleway, a foot and cycle path, a footway with bicycles allowed, not a road centerline) has oneway:bicycle=-1, or oneway=-1 without oneway:bicycle: bicycles ride against the line. Better reverse the way and tag yes. Then the line points in the riding direction, and a way drawn the wrong way round by mistake (for example next to a separately mapped sidewalk, whose direction does not matter) is easier to spot. The fix reverses the way; every oneway tag flips yes ↔ -1.',
+    protected_lane_foot_next_to_it:
+      'A protected cycle lane has traffic_mode:<side>=foot on the side away from the carriageway. It lies on the carriageway, where that side is always the kerb; the tag is not needed. On a separate way without a separation towards the footway TILDA reads the way as a segregated foot and cycle path. The fix removes the tag.',
     protected_lane_without_marking:
       'A protected cycle lane has marking:<side>=no towards the carriageway. It has bollards, posts or parked cars towards the carriageway and nearly always a white line too; the line belongs in marking:*, the barrier in separation:*.',
     lane_marking_mismatch:

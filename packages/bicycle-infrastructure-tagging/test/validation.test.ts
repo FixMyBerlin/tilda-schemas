@@ -180,6 +180,20 @@ const CASES: Record<string, RuleCase> = {
     quiet: { highway: 'cycleway', oneway: 'no' },
     options: { ...RADNETZ, lineRelation: { side: 'right', line: 'against_traffic' } },
   },
+  protected_lane_foot_next_to_it: {
+    trigger: {
+      ...ROAD,
+      'cycleway:right': 'lane',
+      'cycleway:right:separation:left': 'bollard',
+      'cycleway:right:traffic_mode:right': 'foot',
+    },
+    quiet: {
+      ...ROAD,
+      'cycleway:right': 'lane',
+      'cycleway:right:separation:left': 'bollard',
+    },
+    options: RADNETZ,
+  },
   protected_lane_without_marking: {
     trigger: {
       ...ROAD,

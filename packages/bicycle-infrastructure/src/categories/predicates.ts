@@ -183,6 +183,21 @@ export function cyclewayOnHighwayProtected(tags: OsmTags): boolean | undefined {
     PROTECTIVE_SEPARATION_SET.has(tags[`separation_${side}`] ?? '')
   const motorVehicleOnFarSide = tags[`traffic_mode_${farSide}`] === 'motor_vehicle'
 
+  // A separate way with the footway right next to it on the far side (no separation there) lies
+  // in the side space: the cycle half of a segregated foot and cycle path mapped as two lines. A
+  // protected lane is on the carriageway and has a kerb on that side. Road sides
+  // (`cycleway:<side>=*`) are always on the road and keep their reading.
+  const farSeparation = tags[`separation_${farSide}`]
+  const isRoadSide = tags._side === 'left' || tags._side === 'right'
+  // `highway=cycleway` only, as the two-line branch of `footAndCyclewaySegregated`
+  if (
+    !isRoadSide &&
+    tags.highway === 'cycleway' &&
+    tags[`traffic_mode_${farSide}`] === 'foot' &&
+    (farSeparation == null || farSeparation === 'no')
+  )
+    return false
+
   // Physical separation towards the carriageway
   if (physicallySeparated(roadSide)) {
     // not when the separation protects a lane between motor vehicle lanes

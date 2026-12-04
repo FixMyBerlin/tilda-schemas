@@ -755,6 +755,76 @@
     "expect": { "category": "cyclewayOnHighwayProtected" }
   },
   {
+    "name": "two lines: bollards towards the road and the footway right next to it is segregated, not a protected lane",
+    "input": {
+      "highway": "cycleway",
+      "is_sidepath": "yes",
+      "separation:left": "bollard",
+      "traffic_mode:right": "foot"
+    },
+    "select": { "side": "self" },
+    "expect": { "category": "footAndCyclewaySegregated_adjoining" }
+  },
+  {
+    "name": "two lines: parking towards the road and the footway right next to it is segregated, not a protected lane",
+    "input": {
+      "highway": "cycleway",
+      "is_sidepath": "yes",
+      "traffic_mode:left": "parking",
+      "traffic_mode:right": "foot",
+      "separation:right": "no"
+    },
+    "select": { "side": "self" },
+    "expect": { "category": "footAndCyclewaySegregated_adjoining" }
+  },
+  {
+    "name": "protected lane as a separate way: a kerb towards the footway keeps it protected",
+    "input": {
+      "highway": "cycleway",
+      "is_sidepath": "yes",
+      "separation:left": "bollard",
+      "traffic_mode:right": "foot",
+      "separation:right": "kerb"
+    },
+    "select": { "side": "self" },
+    "expect": { "category": "cyclewayOnHighwayProtected" }
+  },
+  {
+    "name": "protected lane on the road line: foot traffic on the far side does not change it",
+    "input": {
+      "highway": "secondary",
+      "cycleway:left": "track",
+      "cycleway:left:separation:left": "vertical_panel",
+      "cycleway:left:traffic_mode:right": "foot"
+    },
+    "select": { "side": "left", "prefix": "cycleway" },
+    "expect": { "category": "cyclewayOnHighwayProtected" }
+  },
+  {
+    "name": "two lines drawn against the way (oneway=-1): bollards on the right, the footway left is segregated",
+    "input": {
+      "highway": "cycleway",
+      "is_sidepath": "yes",
+      "oneway": "-1",
+      "separation:right": "bollard",
+      "traffic_mode:left": "foot"
+    },
+    "select": { "side": "self" },
+    "expect": { "category": "footAndCyclewaySegregated_adjoining" }
+  },
+  {
+    "name": "protected lane as highway=path + bicycle=designated: foot traffic on the far side does not change it",
+    "input": {
+      "highway": "path",
+      "bicycle": "designated",
+      "is_sidepath": "yes",
+      "separation:left": "bollard",
+      "traffic_mode:right": "foot"
+    },
+    "select": { "side": "self" },
+    "expect": { "category": "cyclewayOnHighwayProtected" }
+  },
+  {
     "name": "separate cycleway with oneway=-1: separation:left is away from the road, no PBL",
     "input": {
       "highway": "cycleway",

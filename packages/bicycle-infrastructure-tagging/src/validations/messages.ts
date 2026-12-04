@@ -86,6 +86,8 @@ export const MESSAGES: Record<MessageLanguage, Record<string, string>> = {
       '{key}=yes: Radverkehr fährt nur in Linienrichtung, aber die Linie läuft gegen den Verkehr auf der rechten Straßenseite daneben. Meist ist der Weg falsch herum gezeichnet.',
     // fixes
     // radnetz: lanes
+    protected_lane_foot_next_to_it:
+      '{key}=foot: Ein geschützter Radfahrstreifen liegt auf der Fahrbahn; auf der anderen Seite ist der Bordstein und dahinter der Gehweg. Das braucht kein Tag. Liegt der Weg im Seitenraum direkt neben dem Gehweg, ist es ein getrennter Geh- und Radweg.',
     protected_lane_without_marking:
       '{key}=no: Ein geschützter Radfahrstreifen hat fast immer eine Linie zur Fahrbahn. Bitte prüfen; die Trennung (Poller, Leitboys) gehört in separation:*.',
     lane_marking_mismatch: 'Die Linie zur Fahrbahn passt nicht zur Art des Streifens.',
@@ -190,6 +192,8 @@ export const MESSAGES: Record<MessageLanguage, Record<string, string>> = {
     'sidepath_line_against_traffic.right':
       '{key}=yes: bicycles ride only in the line’s direction, but the line runs against the traffic on the right side of the road next to it. Most likely the way is drawn the wrong way round.',
     // radnetz: lanes
+    protected_lane_foot_next_to_it:
+      '{key}=foot: a protected cycle lane lies on the carriageway; on the other side is the kerb and then the footway. That needs no tag. If the way lies in the side space right next to the footway, it is a segregated foot and cycle path.',
     protected_lane_without_marking:
       '{key}=no: a protected cycle lane nearly always has a line towards the carriageway. Please check; the barrier (bollards, posts) belongs in separation:*.',
     lane_marking_mismatch: 'The line towards the carriageway does not fit the kind of lane.',

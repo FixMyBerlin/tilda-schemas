@@ -52,6 +52,38 @@ const protectedLaneWithoutMarking: Rule = {
   },
 }
 
+/**
+ * A protected cycle lane with `traffic_mode:<far side>=foot`. A protected lane lies on the
+ * carriageway; on the far side is the kerb and then the footway, which needs no tag. TILDA reads a
+ * separate way with foot traffic right next to it (no separation there) as the cycle half of a
+ * segregated foot and cycle path, so the tag is at best redundant and on separate ways misleading.
+ */
+const protectedLaneFootNextToIt: Rule = {
+  id: 'protected_lane_foot_next_to_it',
+  severity: 'warning',
+  source: 'radnetz',
+  appliesTo: ['self', 'left', 'right'],
+  keys: ['traffic_mode:left', 'traffic_mode:right'],
+  message: { code: 'protected_lane_foot_next_to_it' },
+  check({ tags, bikelanes }) {
+    return bikelanes()
+      .filter((row) => row.category === 'cyclewayOnHighwayProtected')
+      .flatMap((row): RuleHit[] => {
+        const far = laneRoadSide(tags, row._side, row._prefix) === 'left' ? 'right' : 'left'
+        const mode = taggedKey(tags, row, `traffic_mode:${far}`)
+        if (mode?.value !== 'foot') return []
+        return [
+          {
+            scope: scopeOf(row),
+            keys: [mode.key],
+            message: { params: { key: mode.key } },
+            fixes: [removeTagsFix([mode.key])],
+          },
+        ]
+      })
+  },
+}
+
 const LINE_OF = { solid_line: 'solid', double_solid_line: 'solid', dashed_line: 'dashed' } as const
 
 /**
@@ -278,6 +310,7 @@ const laneWithPathTags: Rule = {
 
 export const LANE_RULES: readonly Rule[] = [
   protectedLaneWithoutMarking,
+  protectedLaneFootNextToIt,
   laneMarkingMismatch,
   redundantTrafficModeParking,
   redundantLaneTags,

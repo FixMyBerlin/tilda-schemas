@@ -194,6 +194,55 @@ describe('mapping choices', () => {
     expect(plan.aligned).toBe(true)
   })
 
+  it('two lines with bollards towards the road: only the footway next to it, no segregated', () => {
+    const tags = { highway: 'cycleway', is_sidepath: 'yes', 'separation:left': 'bollard' }
+    const plan = planForMappingChoice(
+      tags,
+      { kind: 'footAndCyclewaySegregated', position: 'adjoining', lines: 'two' },
+      'self',
+    )
+    expect(plan.aligned).toBe(true)
+    expect(plan.add.map((e) => `${e.key}=${e.value}`)).toEqual(['traffic_mode:right=foot'])
+  })
+
+  it('a protected lane drawn as a way of its own loses the footway next to it', () => {
+    const tags = {
+      highway: 'cycleway',
+      is_sidepath: 'yes',
+      'separation:left': 'bollard',
+      'traffic_mode:right': 'foot',
+    }
+    const plan = planForMappingChoice(tags, { kind: 'cyclewayOnHighwayProtected' }, 'self')
+    expect(plan.aligned).toBe(true)
+    expect(plan.remove).toEqual(['traffic_mode:right'])
+    expect(plan.add).toEqual([])
+  })
+
+  it('a protected lane drawn as a way of its own: traffic_mode:both=foot is removed too', () => {
+    const tags = {
+      highway: 'cycleway',
+      is_sidepath: 'yes',
+      'separation:left': 'bollard',
+      'traffic_mode:both': 'foot',
+    }
+    const plan = planForMappingChoice(tags, { kind: 'cyclewayOnHighwayProtected' }, 'self')
+    expect(plan.aligned).toBe(true)
+    expect(plan.remove).toEqual(['traffic_mode:both'])
+  })
+
+  it('a protected lane on a road side: only segregated is removed, the footway tag stays', () => {
+    const tags = {
+      highway: 'secondary',
+      'cycleway:right': 'track',
+      'cycleway:right:separation:left': 'bollard',
+      'cycleway:right:segregated': 'yes',
+      'cycleway:right:traffic_mode:right': 'foot',
+    }
+    const plan = planForMappingChoice(tags, { kind: 'cyclewayOnHighwayProtected' }, 'right')
+    expect(plan.aligned).toBe(true)
+    expect(plan.remove).toEqual(['cycleway:right:segregated'])
+  })
+
   it('plans construction and temporary on a road side and on a way of its own', () => {
     const keys = (plan: { add: { key: string; value: string }[]; remove: string[] }) => [
       ...plan.add.map((e) => `${e.key}=${e.value}`),

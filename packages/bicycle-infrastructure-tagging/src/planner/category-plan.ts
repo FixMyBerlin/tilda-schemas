@@ -18,6 +18,7 @@ import {
   resolveMappingChoice,
   type MappingChoice,
 } from '../mapping-targets/mapping-targets.ts'
+import { lookupKeys } from '../requirements/required-attributes.ts'
 import { separateSide } from '../sidepath/extract-tags.ts'
 import type { OsmTags, ResultSide } from '../types.ts'
 
@@ -373,7 +374,7 @@ function geometryConflict(tags: OsmTags, code: PlanConflictCode): PlanConflict {
  * pedestrians share the way. A wrong `segregated=yes` (a track with a kerb to the footway, tagged
  * as segregated) is removed rather than worked around with other tags.
  */
-const NOT_FOR_BICYCLES_ONLY = ['segregated']
+const FOOT_NEXT_TO_IT = ['traffic_mode:left', 'traffic_mode:right']
 
 function bicyclesOnly(target: string) {
   return target.startsWith('cycleway_') || target === 'cyclewayOnHighwayProtected'
@@ -390,19 +391,37 @@ function planOne(
 ): CategoryChangePlan {
   const plan = planWithEdits(tags, target, side, fixed, ids, lifecycle)
   if (!bicyclesOnly(target)) return plan
-  const keys = NOT_FOR_BICYCLES_ONLY.map((key) => writeKeyForSide(key, side, 'cycleway')).filter(
-    (key) => tags[key] !== undefined && fixed[key] === undefined,
+  // `fixed` holds bare keys: the key of the way, or the key under the road side
+  const bareKey = (key: string) =>
+    key.replace(/^cycleway:(left|right|both):/, '').replace(/^cycleway:/, '')
+  const isFree = (key: string) => tags[key] !== undefined && fixed[bareKey(key)] === undefined
+  // On a way of its own every spelling counts (`traffic_mode:both`, a bare `traffic_mode` for the
+  // left); on a road side only the side's own key, so the other side keeps its tags
+  const keysOf = (key: string) =>
+    side === 'self' ? lookupKeys(key, side, null) : [writeKeyForSide(key, side, 'cycleway')]
+  const segregatedKeys = keysOf('segregated').filter(isFree)
+  // A footway right next to it makes a segregated foot and cycle path: a cycle track or a protected
+  // lane has none (a protected lane has the kerb there). Removed only when removing `segregated` is
+  // not enough.
+  const footKeys = [...new Set(FOOT_NEXT_TO_IT.flatMap(keysOf))].filter(
+    (key) => isFree(key) && tags[key] === 'foot',
   )
-  if (!keys.length) return plan
-  const without = { ...tags }
-  for (const key of keys) delete without[key]
-  const stripped = planWithEdits(without, target, side, fixed, ids, lifecycle)
-  if (!stripped.aligned) return plan
-  return {
-    ...stripped,
-    currentCategoryId: plan.currentCategoryId,
-    remove: [...keys, ...stripped.remove],
+  const tryWithout = (keys: string[]) => {
+    if (!keys.length) return undefined
+    const without = { ...tags }
+    for (const key of keys) delete without[key]
+    const stripped = planWithEdits(without, target, side, fixed, ids, lifecycle)
+    if (!stripped.aligned) return undefined
+    return {
+      ...stripped,
+      currentCategoryId: plan.currentCategoryId,
+      remove: [...keys, ...stripped.remove],
+    }
   }
+  const withoutSegregated = tryWithout(segregatedKeys)
+  if (withoutSegregated) return withoutSegregated
+  if (plan.aligned) return plan
+  return tryWithout([...segregatedKeys, ...footKeys]) ?? plan
 }
 
 /**

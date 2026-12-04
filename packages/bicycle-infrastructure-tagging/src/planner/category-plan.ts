@@ -119,8 +119,7 @@ export interface PlanConflict {
 }
 
 /**
- * One way to reach the target. `planCategoryVariants` returns a list of these: the plan the planner
- * prefers, then one per mapping target of the category.
+ * One way to reach the target: `planForMappingChoice` returns one per mapping choice.
  */
 export interface CategoryChangePlan {
   /** The mapping choice this plan reaches (`mappingChoiceId`), if it was planned for one */

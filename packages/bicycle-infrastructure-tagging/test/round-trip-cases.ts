@@ -103,14 +103,14 @@ const LANE = /^(cyclewayOnHighway|sharedMotorVehicleLane)/
 export const EXPECTED_UNREACHABLE: UnreachableRule[] = [
   {
     reason:
-      'Without a sign choice the planner keeps an observed DE:240 with segregated=no on a footway: a segregated path needs the sign choice (or two lines) there',
+      'Without a sign choice the planner keeps an observed DE:240 with segregated=no on a footway or a road side: a segregated path needs the sign choice (or two lines) there',
     code: 'tags_not_enough',
     applies: (t, c) =>
       t.choice.sign === undefined &&
       t.choice.lines !== 'two' &&
       t.categoryId.startsWith('footAndCyclewaySegregated_') &&
-      c.tags.highway === 'footway' &&
-      c.tags.segregated === 'no' &&
+      (c.tags.highway === 'footway' || isRoadSide(c)) &&
+      c.tags[c.signKey.replace(/traffic_sign$/, 'segregated')] === 'no' &&
       c.tags[c.signKey] === 'DE:240',
   },
   {

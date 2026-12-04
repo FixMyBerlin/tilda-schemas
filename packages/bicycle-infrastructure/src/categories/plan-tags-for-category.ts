@@ -325,12 +325,29 @@ function setUpRoadSide(
         (key.startsWith(`${bothKey}:`) &&
           !/^(left|right|both)(:|$)/.test(key.slice(bothKey.length + 1))),
     )
+    // The old contraflow schema: `cycleway=opposite_track` is a track on the left only,
+    // `cycleway=opposite` is no facility but `oneway:bicycle=no` (transform_cycleway_opposite_schema)
+    const old = bothKey === 'cycleway' ? tags.cycleway : undefined
+    const sides =
+      old === 'opposite' ? [] : old?.startsWith('opposite_') ? ['left'] : ['left', 'right']
+    const oneway = tags.oneway === 'yes' || tags.oneway === '-1'
+    if (old === 'opposite' && oneway && tags['oneway:bicycle'] === undefined) {
+      tags['oneway:bicycle'] = 'no'
+      add.push({
+        key: 'oneway:bicycle',
+        value: 'no',
+        reason: 'Split cycleway into the two sides',
+        reasonCode: 'split_both_sides',
+        reasonParams: { from: 'cycleway' },
+      })
+    }
     for (const from of moved) {
-      const value = tags[from]!
+      const tagged = tags[from]!
+      const value = from === 'cycleway' ? tagged.replace(/^opposite_/, '') : tagged
       const suffix = from.slice(bothKey.length)
       delete tags[from]
       remove.push(from)
-      for (const each of ['left', 'right']) {
+      for (const each of sides) {
         const key = `cycleway:${each}${suffix}`
         if (tags[key] !== undefined) continue
         tags[key] = value
@@ -377,6 +394,16 @@ function isNoSign(value: string | undefined): boolean {
   return value === 'none' || value === 'no'
 }
 
+/**
+ * Values the planner reads but never writes:
+ * - `cycleway=opposite_*`, the old schema for contraflow; mappers tag the side (`cycleway:left=track`);
+ * - `cycleway=sidepath` and `path=sidepath`, proxies that make a way a sidepath; the planner writes
+ *   `is_sidepath=yes` instead.
+ */
+const isReadOnlyValue = (key: string, value: string) =>
+  (/^cycleway(:|$)/.test(key) && (value.startsWith('opposite') || value === 'sidepath')) ||
+  (key === 'path' && value === 'sidepath')
+
 const eqAtom = (
   key: string,
   value: string,
@@ -385,7 +412,7 @@ const eqAtom = (
 ): PlanAtom => ({
   key,
   accepts: (v) => v === value,
-  value,
+  ...(isReadOnlyValue(key, value) ? {} : { value }),
   reason,
   reasonCode,
 })
@@ -593,7 +620,7 @@ function alternativesOf(predicate: TagPredicate, why: TagReason): PlanAlternativ
           {
             key: predicate.key,
             accepts: (v) => v != null && values.includes(v),
-            value: values[0],
+            value: values.find((v) => !isReadOnlyValue(predicate.key, v)),
             reason,
             reasonCode,
             reasonParams,

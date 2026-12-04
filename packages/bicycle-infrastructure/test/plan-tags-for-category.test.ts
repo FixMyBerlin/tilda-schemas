@@ -469,3 +469,57 @@ describe('planTagsForCategory: splitting cycleway:both', () => {
     })
   })
 })
+
+describe('the old opposite schema', () => {
+  test('the planner never writes cycleway=opposite_* or cycleway=sidepath', () => {
+    for (const tags of [
+      { highway: 'cycleway', cycleway: 'track', segregated: 'yes' },
+      { highway: 'secondary', cycleway: 'track', segregated: 'yes' },
+      { highway: 'secondary', cycleway: 'opposite_track', oneway: 'yes' },
+      { highway: 'secondary', cycleway: 'opposite_lane', oneway: 'yes' },
+      {
+        highway: 'secondary',
+        'cycleway:right': 'track',
+        'cycleway:right:separation:left': 'bollard',
+        'cycleway:right:segregated': 'yes',
+      },
+    ]) {
+      for (const target of listTargetCategories()) {
+        for (const side of ['self', 'left', 'right'] as const) {
+          const plan = planTagsForCategory(tags, target, { side })
+          for (const entry of [...plan.add, ...plan.change]) {
+            const value = 'value' in entry ? entry.value : entry.to
+            expect(String(value), `${target} ${side} ${entry.key}`).not.toMatch(
+              /^opposite|^sidepath$/,
+            )
+          }
+        }
+      }
+    }
+  })
+
+  test('splitting cycleway=opposite_track puts the track on the left only', () => {
+    const tags = { highway: 'secondary', cycleway: 'opposite_track', oneway: 'yes' }
+    const plan = planTagsForCategory(tags, 'cyclewayOnHighway_exclusive', { side: 'right' })
+    expect(plan.remove).toContain('cycleway')
+    expect(plan.add).toContainEqual(
+      expect.objectContaining({ key: 'cycleway:left', value: 'track' }),
+    )
+    expect(plan.add).toContainEqual(
+      expect.objectContaining({ key: 'cycleway:right', value: 'lane' }),
+    )
+  })
+
+  test('splitting cycleway=opposite keeps the contraflow as oneway:bicycle=no', () => {
+    const tags = { highway: 'secondary', cycleway: 'opposite', oneway: 'yes' }
+    const plan = planTagsForCategory(tags, 'cycleway_adjoining', { side: 'right' })
+    expect(plan.add).toContainEqual(expect.objectContaining({ key: 'oneway:bicycle', value: 'no' }))
+    expect(plan.add.some((entry) => entry.key === 'cycleway:left')).toBe(false)
+  })
+
+  test('cycleway=opposite on a two-way road adds no oneway:bicycle', () => {
+    const tags = { highway: 'residential', cycleway: 'opposite' }
+    const plan = planTagsForCategory(tags, 'cyclewayOnHighway_exclusive', { side: 'right' })
+    expect(plan.add.some((entry) => entry.key === 'oneway:bicycle')).toBe(false)
+  })
+})

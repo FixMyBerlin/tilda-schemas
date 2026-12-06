@@ -1,5 +1,47 @@
 # @tilda-geo/bicycle-infrastructure-tagging
 
+## 0.10.0
+
+### Minor Changes
+
+- 3ddff69: Fewer traffic mode questions, and the line of a lane:
+
+  - Protected cycle lane: `traffic_mode` towards the carriageway is asked only without a barrier (then parked cars must protect it). The traffic mode on the other side shows only when it is tagged. The marking towards the carriageway no longer offers `no`.
+  - Radfahrstreifen and Schutzstreifen get a row for the line towards the carriageway, with the line the law sets as default (`exclusive` → `solid_line`, `advisory` → `dashed_line`).
+  - Next to a lane only `parking` is offered as traffic mode; no parking is the default.
+  - New validations (Radnetz profile): `lane_marking_mismatch` (error: a Radfahrstreifen with a dashed line or a Schutzstreifen with a solid one towards the carriageway), `protected_lane_without_marking` (`marking=no` on a protected lane), `redundant_traffic_mode_parking` (`traffic_mode=parking` that TILDA reads from `parking:*` anyway, with a fix that removes it).
+  - Planner: a cycleway or protected lane target removes a wrong `segregated` instead of changing other tags (a track tagged `segregated=yes` became `opposite_track`). Two lines no longer add `bicycle=designated` and `foot=designated` to the cycleway line.
+
+- ea8507b: - `@tilda-geo/bicycle-infrastructure`: follows tilda-geo `develop` of 2026-11-27.
+  - A separate `highway=cycleway` with `cycleway=sidepath` (or `footway=sidewalk`) is `cycleway_adjoining`.
+  - `bicycle_road=no` wins over a `DE:244` sign.
+  - `cyclewayOnHighwayProtected` reads the separation and the parking towards the carriageway in the riding direction of the lane. It is only a `highway=cycleway` or a `highway=path` + `bicycle=designated`.
+  - Parking of the road goes to the kerb side of a lane (`traffic_mode_left` for the left lane of a one-way road).
+  - A sidewalk on the road is a bikelane only with bicycle tags or a traffic sign.
+  - Access values are read as in TILDA (`bicycle=official` is `designated`, lists as their most open value).
+  - `fixme` can make a closed way `construction_no_access` or `blocked`.
+  - New export `SIDE_OBJECT_TRANSFORMATIONS`: every side object of a road, for code that writes the tags of a side.
+  - New export `carriagewaySide`: on which side of a lane the carriageway lies, in the left/right of its tags.
+  - `@tilda-geo/bicycle-infrastructure-tagging`: follows the carriageway side of a lane.
+    - The tag plan for a protected lane writes the separation on the carriageway side.
+    - The requirement rows of a protected lane ask on the carriageway side what protects it: `separation:right` / `traffic_mode:right` where the carriageway is on the right of the lane (the left lane of a one-way road, a way of its own with `oneway=-1`). The parking, buffer and delimitation rows go to the other side. New hint `protection_road_right`.
+    - A lane next to parking asks for `traffic_mode` and `buffer` on its kerb side, the left on the left lane of a one-way road. The Radnetz Berlin profile maps `nextToParking:traffic_mode_left` and `nextToParking:buffer_left`.
+    - The sidepath extraction keeps every side object.
+- 375d82d: The direction row is labelled „Einrichtungs- oder Zweirichtungsradweg“ on cycle tracks (separate or next to the road, shared foot and cycle paths included), as ERA 2010 names them; „Fahrtrichtung“ on lanes and other forms; „Einbahnstraße“ stays on roads. New `RequiredAttribute.label` (text id of an own label); `attributeLabel` takes the attribute to read it. Apps that pass `attribute.id` keep the plain label.
+- 115dd9c: Two validations (Radnetz profile) from the Berlin cleanup of 2026-11, so mappers clean these tags when they touch a way:
+
+  - `redundant_lane_tags` (info): sub keys of a lane or track on the road line that only repeat the default: `marking=no`, the line the law sets for the kind of lane, `buffer=no`, `separation` on a lane, `separation=no` on a track. Not on protected lanes. The fix removes them.
+  - `lane_with_path_tags` (warning): `cycleway:<side>=lane` with `segregated` or `traffic_mode:*=foot`. Fixes: remove those tags, or make it a track.
+
+- f3e80a6: A way of its own with foot traffic right next to it on the side away from the road (`traffic_mode:right=foot`, no separation there) is no longer a protected cycle lane but the cycle half of a segregated foot and cycle path, also with bollards or parking towards the road. So two lines need only `traffic_mode:right=foot`: the planner no longer suggests `segregated=yes` for them, and for a protected lane it removes the footway tag. Road sides (`cycleway:<side>=*`) keep their reading. New validation `protected_lane_foot_next_to_it` (Radnetz Berlin): a protected lane with `traffic_mode=foot` on the far side, with a fix that removes it.
+
+### Patch Changes
+
+- Updated dependencies [ea8507b]
+- Updated dependencies [f9086d3]
+- Updated dependencies [f3e80a6]
+  - @tilda-geo/bicycle-infrastructure@0.7.0
+
 ## 0.9.2
 
 ### Patch Changes

@@ -43,7 +43,7 @@ export function validationRulesDoc(): string {
       '',
       source === 'tilda-geo'
         ? '### Source `tilda-geo` (the todos of the processing)'
-        : '### Source `radnetz` (profile `radnetz-berlin`)',
+        : '### Source `radnetz`',
       '',
       '| Id | Severity | Applies to | Keys | Message (de) |',
       '| --- | --- | --- | --- | --- |',

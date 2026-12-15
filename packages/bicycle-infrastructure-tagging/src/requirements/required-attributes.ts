@@ -368,9 +368,13 @@ function footwayOnTheLeft(ctx: RuleContext) {
   )
 }
 
-/** The way carries both modes on one line, and the parts are separate (`segregated=yes`). */
+/**
+ * The way carries both modes on one line, and the parts are separate (`segregated=yes`). How to map
+ * such a way is no matter of the profile: every profile asks for the width and colour of the cycleway
+ * part, which TILDA reads first (`cycleway:width` before `width`, `cycleway:surface:colour`).
+ */
 function isSegregatedWay(ctx: RuleContext) {
-  if (ctx.side !== 'self' || ctx.profile.partWidths === false) return false
+  if (ctx.side !== 'self') return false
   const role = pathRole(ctx.tags, { category: ctx.category })
   return role.style === 'oneLine' && role.segregated === true
 }

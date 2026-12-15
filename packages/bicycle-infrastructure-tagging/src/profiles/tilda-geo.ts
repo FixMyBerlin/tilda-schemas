@@ -14,10 +14,10 @@ import type { RequirementsProfile } from '../requirements/types.ts'
  * The engine asks for exactly these, plus `dual_carriageway` of a one-way road as optional ("good
  * to know": TILDA does not read it, but it tells a one-way carriageway from a one-way street).
  *
+ * A profile says which attributes a dataset needs, never how they are tagged. A segregated foot and
+ * cycle path therefore gets `cycleway:width` and `cycleway:surface:colour` here too, as in every profile.
+ *
  * Left out, compared to the Radnetz profile, because TILDA does not read them:
- * - the width and the width source of a part of a segregated path (`cycleway:width`,
- *   `source:cycleway:width`) and its colour (`cycleway:surface:colour`): TILDA reads `width`,
- *   `source:width` and `surface:colour` of the whole way (`partWidths: false`),
  * - the reminders (damage signs and barriers are a Radnetz task),
  * - the damage signs as `traffic_sign` options,
  * - the infraVelo attributes a tag feeds (`feeds`), and the skipped category `cyclewayLink`.
@@ -38,5 +38,4 @@ export const tildaGeo: RequirementsProfile = {
   bufferOptions: ['no', '0.25', '0.5', '0.75', '1'],
   skipCategories: [],
   reminders: [],
-  partWidths: false,
 }

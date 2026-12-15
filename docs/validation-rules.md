@@ -5,7 +5,7 @@
 Two sources:
 
 - `tilda-geo`: the todos of the TILDA processing (`todos_lines`), from `bikelane_todo_categories.lua` and `road_todo_categories.lua`. They are not re-implemented: `processBikelanes` and `deriveRoadTodos` of the core package say which todo applies, the rules add severity, keys, a message and the fix the todo proposes.
-- `radnetz`: rules of the iD Radnetz Berlin editor (`modules/validations/width_parts.ts`, `cycleway_side_oneway.ts`), as far as they are pure rules on tags. They run only with the profile `radnetz-berlin`.
+- `radnetz`: rules of the iD Radnetz Berlin editor (`modules/validations/width_parts.ts`, `cycleway_side_oneway.ts`), as far as they are pure rules on tags. They check how a way is mapped, so they run in every profile like the `tilda-geo` rules; the source only says where a rule comes from.
 
 ## Entry point
 
@@ -24,7 +24,7 @@ The documented entry is the subpath `@tilda-geo/bicycle-infrastructure-tagging/v
 
 | Option    | What                                                                                                                              |
 | --------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `profile` | `'tilda-geo'` (default): the `tilda-geo` rules. `'radnetz-berlin'`: those and the `radnetz` rules.                                |
+| `profile` | Deprecated, has no effect: every rule runs in every profile.                                                                      |
 | `length`  | Length of the way in meters. Only `crossing_too_long` reads it (the processing's `_length`); without it that rule cannot trigger. |
 | `only`    | Run only these rule ids. An adapter that registers one validator per rule uses it.                                                |
 | `skip`    | Do not run these rule ids.                                                                                                        |
@@ -110,7 +110,7 @@ export const tildaValidations: Record<string, CreateValidator> = Object.fromEntr
     () => {
       const validation = function (entity: iD.OsmEntity) {
         if (entity.type !== 'way' || !entity.tags.highway) return []
-        return validateTags(entity.tags, { profile: 'radnetz-berlin', only: [rule.id] }).map(
+        return validateTags(entity.tags, { only: [rule.id] }).map(
           (finding) =>
             new validationIssue({
               type: rule.id,
@@ -168,24 +168,22 @@ export const tildaRules: Rule[] = RULES.map((rule) => ({
   label: renderMessage({ code: rule.message.code, params: {} }, 'en'),
   validate(entity): Issue[] {
     if (!(entity instanceof OsmWay)) return []
-    return validateTags(entity.tags, { profile: 'radnetz-berlin', only: [rule.id] }).map(
-      (finding) => ({
-        id: `${rule.id}:${entity.id}:${finding.keys.join(',')}`,
-        rule: rule.id,
-        severity: SEVERITY[finding.severity],
-        message: renderMessage(finding.message, 'en'),
-        entityIds: [entity.id],
-        fixes: finding.fixes.map((fix, index) => ({
-          id: `${rule.id}_${index}`,
-          label: renderMessage(fix.message, 'en'),
-          annotation: renderMessage(fix.message, 'en'),
-          actions: (graph) => [
-            actionChangeTags(entity.id, applyTagFix(graph.entity(entity.id).tags, fix)),
-          ],
-        })),
-        data: { scope: finding.scope, keys: finding.keys },
-      }),
-    )
+    return validateTags(entity.tags, { only: [rule.id] }).map((finding) => ({
+      id: `${rule.id}:${entity.id}:${finding.keys.join(',')}`,
+      rule: rule.id,
+      severity: SEVERITY[finding.severity],
+      message: renderMessage(finding.message, 'en'),
+      entityIds: [entity.id],
+      fixes: finding.fixes.map((fix, index) => ({
+        id: `${rule.id}_${index}`,
+        label: renderMessage(fix.message, 'en'),
+        annotation: renderMessage(fix.message, 'en'),
+        actions: (graph) => [
+          actionChangeTags(entity.id, applyTagFix(graph.entity(entity.id).tags, fix)),
+        ],
+      })),
+      data: { scope: finding.scope, keys: finding.keys },
+    }))
   },
 }))
 ```
@@ -236,7 +234,7 @@ The table is generated: `bun run validation-rules-doc` in `packages/bicycle-infr
 | `missing_oneway`                           | info     | self                    | `oneway`                                                                          | Fehlt: ein ausdrückliches oneway.                                                                                                                                   |
 | `unexpected_oneway_direction`              | warning  | left, right, road       | `cycleway:*:oneway` `cycleway:oneway`                                             | {key}={value} lässt den Radweg gegen den Verkehr seiner Seite fahren.                                                                                               |
 
-### Source `radnetz` (profile `radnetz-berlin`)
+### Source `radnetz`
 
 | Id                                   | Severity | Applies to              | Keys                                                                                                                        | Message (de)                                                                                                                                                                                                                                           |
 | ------------------------------------ | -------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |

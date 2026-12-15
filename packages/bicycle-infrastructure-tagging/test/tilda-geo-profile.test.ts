@@ -39,13 +39,26 @@ describe('profile tilda-geo', () => {
     expect(tildaGeo.damageSigns).toEqual([])
   })
 
-  it('a segregated path has one width and one colour for the whole way', () => {
-    expect(ids(list(SEGREGATED))).toContain('width')
-    expect(ids(list(SEGREGATED))).not.toContain('cycleway_width')
-    expect(ids(list(SEGREGATED, radnetzBerlin))).toContain('cycleway_width')
-    expect(ids(list(SEGREGATED, radnetzBerlin))).not.toContain('width')
-    const colour = list(SEGREGATED).find((a) => a.id === 'surface_colour')!
-    expect(colour.key).toBe('surface:colour')
+  it('a segregated path asks for the width and colour of the cycleway part, as in every profile', () => {
+    for (const profile of [tildaGeo, radnetzBerlin]) {
+      expect(ids(list(SEGREGATED, profile))).toContain('cycleway_width')
+      expect(ids(list(SEGREGATED, profile))).not.toContain('width')
+      const colour = list(SEGREGATED, profile).find((a) => a.id === 'surface_colour')!
+      expect(colour.key).toBe('cycleway:surface:colour')
+    }
+  })
+
+  it('TILDA reads the width and colour of the cycleway part of a segregated path', () => {
+    const tags = {
+      ...SEGREGATED,
+      width: '4',
+      'surface:colour': 'grey',
+      'cycleway:width': '2',
+      'cycleway:surface:colour': 'red',
+    }
+    const self = processBikelanes(tags).find((r) => r._side === 'self')!
+    expect(self.width).toBe(2)
+    expect(self.surface_color).toBe('red')
   })
 
   it('asks for the width source of an edited width, like TILDA reads it', () => {
@@ -59,7 +72,7 @@ describe('profile tilda-geo', () => {
     expect(attributes.find((a) => a.id === 'source_width')!.options).toEqual([])
   })
 
-  it('has no attribute the Radnetz profile does not have, except the whole-way width', () => {
+  it('has the same attributes as the Radnetz profile', () => {
     const extra = new Set<string>()
     const fewer = new Set<string>()
     for (const tags of [
@@ -81,8 +94,8 @@ describe('profile tilda-geo', () => {
         for (const id of b) if (!a.has(id)) fewer.add(id)
       }
     }
-    expect([...extra]).toEqual(['width'])
-    expect([...fewer]).toEqual(['cycleway_width'])
+    expect([...extra]).toEqual([])
+    expect([...fewer]).toEqual([])
   })
 
   it('a one-way road asks for dual_carriageway as optional, like the Radnetz profile', () => {

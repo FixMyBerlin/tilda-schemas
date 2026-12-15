@@ -8,7 +8,10 @@ import type { BikelaneResult, OsmTags } from '../types.ts'
  */
 export type RuleSeverity = 'error' | 'warning' | 'info'
 
-/** Where a rule comes from: the TILDA processing (`todos_lines`) or a project of its own (iD Radnetz Berlin). */
+/**
+ * Where a rule comes from: the TILDA processing (`todos_lines`) or the Radnetz Berlin editor. Only a
+ * note on its origin: every rule runs in every profile.
+ */
 export type RuleSource = 'tilda-geo' | 'radnetz'
 
 /**
@@ -66,8 +69,8 @@ export type ValidationProfile = 'tilda-geo' | 'radnetz-berlin'
 
 export interface ValidationOptions {
   /**
-   * Which rules run. `tilda-geo` (default): the rules of source `tilda-geo`. `radnetz-berlin`: those and the rules
-   * of source `radnetz`.
+   * @deprecated Has no effect: every rule runs in every profile, since the rules check how a way is
+   * mapped and that does not depend on the dataset. Kept so that callers that pass it still compile.
    */
   profile?: ValidationProfile
   /** Length of the way in meters. Only `crossing_too_long` reads it; without it that rule cannot trigger. */

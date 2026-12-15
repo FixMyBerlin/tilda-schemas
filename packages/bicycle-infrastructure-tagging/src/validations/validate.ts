@@ -4,21 +4,20 @@ import { RADNETZ_RULES } from './radnetz-rules.ts'
 import { TILDA_GEO_RULES } from './tilda-geo-rules.ts'
 import type { Finding, Rule, RuleContext, ValidationOptions } from './types.ts'
 
-/** The whole catalogue: the todos of tilda-geo first, then the rules of the Radnetz profile */
+/** The whole catalogue: the todos of tilda-geo first, then the rules that came from the Radnetz editor */
 export const RULES: readonly Rule[] = [...TILDA_GEO_RULES, ...RADNETZ_RULES]
 
 export function ruleById(id: string): Rule | undefined {
   return RULES.find((rule) => rule.id === id)
 }
 
-/** The rules a run with these options uses, in the order of `RULES` */
+/**
+ * The rules a run with these options uses, in the order of `RULES`. Every rule runs in every profile:
+ * the rules check how a way is mapped, and that is the same for every dataset.
+ */
 export function activeRules(options: ValidationOptions = {}): Rule[] {
-  const radnetz = options.profile === 'radnetz-berlin'
   return RULES.filter(
-    (rule) =>
-      (rule.source !== 'radnetz' || radnetz) &&
-      (!options.only || options.only.includes(rule.id)) &&
-      !options.skip?.includes(rule.id),
+    (rule) => (!options.only || options.only.includes(rule.id)) && !options.skip?.includes(rule.id),
   )
 }
 

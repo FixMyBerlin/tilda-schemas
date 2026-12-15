@@ -23,6 +23,8 @@ export interface PartWidthOptions {
 const DEFAULT_TOLERANCE = 0.05
 
 /**
+ * The same in every profile: how a way is mapped does not depend on the dataset.
+ *
  * - `always`: the part widths are shown (`segregated=yes`, or a part width is tagged)
  * - `optional`: one way for walking and cycling without `segregated`; the parts can be shown with a button
  * - `undefined`: no parts

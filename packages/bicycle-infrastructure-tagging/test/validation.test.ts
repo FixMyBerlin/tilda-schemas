@@ -537,10 +537,11 @@ describe('validateTags: scope, keys and messages', () => {
 describe('validateTags: options', () => {
   const partWidth = { ...PATH, segregated: 'yes', width: '1.5', 'cycleway:width': '1.5' }
 
-  test('the Radnetz rules run only with the profile', () => {
-    expect(ids(validateTags(partWidth))).not.toContain('width_part_whole')
-    expect(ids(validateTags(partWidth, { profile: 'tilda-geo' }))).not.toContain('width_part_whole')
+  test('every rule runs in every profile; the profile option has no effect', () => {
+    expect(ids(validateTags(partWidth))).toContain('width_part_whole')
+    expect(ids(validateTags(partWidth, { profile: 'tilda-geo' }))).toContain('width_part_whole')
     expect(ids(validateTags(partWidth, RADNETZ))).toContain('width_part_whole')
+    expect(activeRules({ profile: 'tilda-geo' })).toEqual(activeRules(RADNETZ))
   })
 
   test('a part as wide as the whole path is an error, whatever segregated says', () => {
@@ -606,7 +607,7 @@ describe('validateTags: options', () => {
         ).find((f) => f.ruleId === 'sidewalk_shared_path')!.fixes[0]!,
       ),
     ).toEqual({ highway: 'path', bicycle: 'designated', foot: 'designated', is_sidepath: 'yes' })
-    // not with foot=no|yes, not off the sidewalk, not in the tilda-geo profile
+    // not with foot=no|yes, not off the sidewalk
     for (const quiet of [
       { highway: 'footway', footway: 'sidewalk', bicycle: 'designated', foot: 'yes' },
       { highway: 'footway', bicycle: 'designated' },
@@ -614,7 +615,7 @@ describe('validateTags: options', () => {
     ] as OsmTags[]) {
       expect(ids(validateTags(quiet, RADNETZ))).not.toContain('sidewalk_shared_path')
     }
-    expect(ids(validateTags(tags))).not.toContain('sidewalk_shared_path')
+    expect(ids(validateTags(tags))).toContain('sidewalk_shared_path')
   })
 
   test('deprecated_cycleway_shared names the key that is shared, also on a side', () => {
@@ -637,7 +638,9 @@ describe('validateTags: options', () => {
     expect(ids(validateTags(tags, { ...RADNETZ, skip: ['width_part_whole'] }))).not.toContain(
       'width_part_whole',
     )
-    expect(activeRules({ only: ['width_part_whole'] })).toEqual([])
+    expect(activeRules({ only: ['width_part_whole'] }).map((rule) => rule.id)).toEqual([
+      'width_part_whole',
+    ])
   })
 
   test('the tags are not changed', () => {
@@ -989,8 +992,5 @@ describe('oneway_reverse_way: reverse a cycle path that runs against its line', 
     expect(find({ highway: 'cycleway', oneway: '-1', 'oneway:bicycle': 'no' })).toBeUndefined()
     expect(find({ highway: 'footway', oneway: '-1' })).toBeUndefined()
     expect(find({ highway: 'footway', bicycle: 'yes', oneway: '-1' })).toBeDefined()
-    expect(ids(validateTags({ highway: 'cycleway', oneway: '-1' }))).not.toContain(
-      'oneway_reverse_way',
-    )
   })
 })

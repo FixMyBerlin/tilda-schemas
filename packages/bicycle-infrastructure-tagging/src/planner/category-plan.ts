@@ -119,6 +119,22 @@ export interface PlanConflict {
   params?: Record<string, string>
 }
 
+export const PLAN_WARNING_CODES = [
+  /** a cycle lane as a line of its own (`highway=cycleway`): possible, but very unusual */
+  'lane_as_own_line',
+] as const
+
+export type PlanWarningCode = (typeof PLAN_WARNING_CODES)[number]
+
+/**
+ * Something to tell the mapper about a plan that works. Unlike a conflict it does not block: the plan
+ * can be `aligned` and applied.
+ */
+export interface PlanWarning {
+  code: PlanWarningCode
+  params?: Record<string, string>
+}
+
 /**
  * One way to reach the target: `planForMappingChoice` returns one per mapping choice.
  */
@@ -133,7 +149,10 @@ export interface CategoryChangePlan {
   change: PlannedChange[]
   /** keys to delete (`cycleway:both` when it is split into the sides) */
   remove: string[]
+  /** Why the target cannot be reached; the plan is then not `aligned` */
   conflicts: PlanConflict[]
+  /** Hints about a plan that can be applied, also when the way has the category already */
+  warnings: PlanWarning[]
 }
 
 /** Tags for categories matched only by core macros; without them the core plan is empty */
@@ -178,6 +197,10 @@ function isSidewalkFootway(tags: OsmTags) {
   )
 }
 
+/** A cycle lane planned for a `highway=cycleway`, instead of for the side of its road */
+const isLaneAsOwnLine = (tags: OsmTags, target: string) =>
+  /^cyclewayOnHighway_(advisory|exclusive)$/.test(target) && highwayClass(tags) === 'cycleway'
+
 /**
  * Why `target` cannot be reached on this kind of way (the way's geometry or mapping style does not
  * fit), or `undefined` if it can.
@@ -195,13 +218,15 @@ export function categoryGeometryMismatch(
   if (target.startsWith('bicycleRoad') && isSidewalkFootway(tags)) {
     return 'geometry_bicycle_road_on_sidewalk'
   }
-  // A protected cycle lane can also be a way of its own (`highway=cycleway`, `is_sidepath=yes`)
-  const protectedOwnWay =
-    target === 'cyclewayOnHighwayProtected' && highwayClass(tags) === 'cycleway'
+  // A protected cycle lane can also be a way of its own (`highway=cycleway`, `is_sidepath=yes`), and
+  // so can a cycle lane (`isLaneAsOwnLine`, with a warning)
+  const ownLine =
+    (target === 'cyclewayOnHighwayProtected' && highwayClass(tags) === 'cycleway') ||
+    isLaneAsOwnLine(tags, target)
   if (
     (target.startsWith('cyclewayOnHighway') || target === 'sharedMotorVehicleLane') &&
     !isCarriageway(tags) &&
-    !protectedOwnWay
+    !ownLine
   ) {
     return 'geometry_lane_needs_road'
   }
@@ -357,6 +382,7 @@ function conflictPlan(
     change: [],
     remove: [],
     conflicts: [conflict],
+    warnings: [],
   }
 }
 
@@ -488,6 +514,8 @@ function planWithEdits(
     change,
     remove: base.remove,
     conflicts: [],
+    warnings:
+      side === 'self' && isLaneAsOwnLine(tags, target) ? [{ code: 'lane_as_own_line' }] : [],
   }
   const next = applyCategoryPlan(tags, plan)
   const result = categoryForSide(next, side, target)
@@ -615,6 +643,7 @@ function planSeparateSide(tags: OsmTags, side: ResultSide, choiceId: string): Ca
     change,
     remove,
     conflicts: [],
+    warnings: [],
   }
   return { ...plan, aligned: categoryForSide(applyCategoryPlan(tags, plan), side) === target }
 }

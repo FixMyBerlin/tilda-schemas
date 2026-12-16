@@ -25,6 +25,7 @@ import {
   sharedBusLaneBikeWithBus,
   sharedBusLaneBusWithBike,
   unsignedCycleway,
+  ownLineWithLaneTypeOnly,
 } from './predicates.ts'
 import { ADJOINING_OR_ISOLATED_REFINING, advisoryOrExclusiveRefining } from './refine-predicates.ts'
 import type { TagPredicate } from './tag-predicate.ts'
@@ -385,7 +386,11 @@ export const CATEGORY_SPECS: CategorySpec[] = [
     implicitOneWayConfidence: 'low',
     copySurfaceSmoothnessFromParent: false,
     bicycleSurface: 'whole_way',
-    excludes: [pred.macro('is_crossing_pattern'), pred.eq('cycleway', 'lane')],
+    excludes: [
+      pred.macro('is_crossing_pattern'),
+      pred.eq('cycleway', 'lane'),
+      pred.macro('own_line_with_lane_type_only'),
+    ],
     match: CYCLEWAY_SEPARATED_BASE_MATCH,
     refining: [...ADJOINING_OR_ISOLATED_REFINING],
     gapDiscriminators: SIDEpath_GAP,
@@ -433,6 +438,7 @@ export const CATEGORY_MACROS = {
   foot_and_cycleway_segregated_separation: footAndCyclewaySegregatedSeparation,
   crossing,
   cycleway_on_highway_advisory_or_exclusive_base: cyclewayOnHighwayAdvisoryOrExclusiveBase,
+  own_line_with_lane_type_only: ownLineWithLaneTypeOnly,
   cycleway_on_highway_between_lanes: cyclewayOnHighwayBetweenLanes,
   cycleway_on_highway_protected: cyclewayOnHighwayProtected,
   shared_bus_lane_bus_with_bike: sharedBusLaneBusWithBike,

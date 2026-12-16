@@ -40,6 +40,7 @@ Stays in the fork: `checks.ts` (key-value DB), `width_indicator.ts`, `offset_lin
 - `traffic_sign=none` (or `no`) is an observed fact and never overwritten. When one alternative already holds, no sign is added.
 - Target `*_adjoining` changes `is_sidepath=no` to `yes`.
 - Macros the classifier evaluates in code get preferred tags (`MACRO_PLAN_ALTERNATIVES`): bicycle road, unsigned cycleway, footway with bicycles allowed, cycle lane, protected lane, bus lanes, crossings. Between lanes stays without a plan: it needs the lane layout of the road.
+- A cycle lane as a line of its own (`highway=cycleway`) is written as `cycleway=lane` + `cycleway:lane=advisory|exclusive`, the common tagging; a type tagged as `lane=*` counts too and is changed in place. The plan works but has a warning (`warnings`, code `lane_as_own_line`): a lane mostly belongs on the line of the road. On `path` and `footway` it stays a conflict. Unlike `conflicts`, `warnings` do not block a plan.
 - Option `fixed`: tags the plan must contain (bare keys, written for the side); a fixed `traffic_sign` may replace `none`.
 - A road side (`side: 'left' | 'right'`) is planned completely, also when it has no tags yet: `cycleway:both` (or `cycleway`) is split into the two sides (`remove` lists it), `cycleway:<side>` gets the value the category needs (`lane`, `track`, `shared_lane`, …), a footway category sets `sidewalk:<side>`. Every key goes under `cycleway:<side>:` (or `sidewalk:<side>:`); `highway` and other keys of the road are never touched. A side can have two objects (`cycleway:right` and `sidewalk:right`); the planner works on the one the category lives on.
 
@@ -112,14 +113,14 @@ A profile changes only which attributes are required, never how they are tagged.
 
 The package brings German and English texts as data, so an app (or an editor with its own localizer) does not write them. Every table is `{ de, en }`, `{placeholders}` are filled from the parameters, and a test checks that every code, id and state has both languages.
 
-| What                            | Export                                                                                      | Source                                                            |
-| ------------------------------- | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| Validation rules and fixes      | `MESSAGES`, `renderMessage`, `RULE_DESCRIPTIONS`, `ruleDescription`                         | written for the package                                           |
-| Plan conflicts and plan reasons | `PLAN_MESSAGES`, `renderPlanConflict`, `renderPlanReason` (core: `reasonCode`)              | written for the package                                           |
-| Attribute labels, notes, hints  | `ATTRIBUTE_LABELS`, `ATTRIBUTE_NOTES`, `ATTRIBUTE_HINTS`, `attributeLabel`, `attributeNote` | iD fork `inspector.tilda.*`, copied                               |
-| Reminders                       | `REMINDER_TEXTS`, `reminderText`                                                            | iD fork, copied                                                   |
-| QA states, attribute states     | `QA_STATE_LABELS`, `ATTRIBUTE_STATE_LABELS`, `ATTRIBUTE_STATE_TEXTS`                        | QA: words of the fork's lens tooltip; short state labels: written |
-| Categories                      | `TILDA_LABELS.de`, `categoryLabel` (also the base categories, `footAndCyclewaySegregated`)  | tilda-geo (topic docs and the legend); German only                |
+| What                                 | Export                                                                                              | Source                                                            |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| Validation rules and fixes           | `MESSAGES`, `renderMessage`, `RULE_DESCRIPTIONS`, `ruleDescription`                                 | written for the package                                           |
+| Plan conflicts, warnings and reasons | `PLAN_MESSAGES`, `renderPlanConflict`, `renderPlanWarning`, `renderPlanReason` (core: `reasonCode`) | written for the package                                           |
+| Attribute labels, notes, hints       | `ATTRIBUTE_LABELS`, `ATTRIBUTE_NOTES`, `ATTRIBUTE_HINTS`, `attributeLabel`, `attributeNote`         | iD fork `inspector.tilda.*`, copied                               |
+| Reminders                            | `REMINDER_TEXTS`, `reminderText`                                                                    | iD fork, copied                                                   |
+| QA states, attribute states          | `QA_STATE_LABELS`, `ATTRIBUTE_STATE_LABELS`, `ATTRIBUTE_STATE_TEXTS`                                | QA: words of the fork's lens tooltip; short state labels: written |
+| Categories                           | `TILDA_LABELS.de`, `categoryLabel` (also the base categories, `footAndCyclewaySegregated`)          | tilda-geo (topic docs and the legend); German only                |
 
 Plan entries carry the core's English `reason` and a stable `reasonCode` (`required_for_category`, `bicycle_road_sign`, ...); the text is `category_requirement.<reasonCode>` in `PLAN_MESSAGES`. Pass `categoryLabels: TILDA_LABELS.de` to name categories by their label.
 

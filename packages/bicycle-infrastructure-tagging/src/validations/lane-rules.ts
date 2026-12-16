@@ -108,7 +108,10 @@ const laneMarkingMismatch: Rule = {
       const line = marking && LINE_OF[marking.value as keyof typeof LINE_OF]
       if (!marking || !line) return []
       if ((kind === 'exclusive') === (line === 'solid')) return []
-      const lane = taggedKey(tags, row, 'lane')
+      // on a way of its own TILDA reads `cycleway:lane` before `lane`
+      const lane =
+        (row._side === 'self' ? taggedKey(tags, row, 'cycleway:lane') : undefined) ??
+        taggedKey(tags, row, 'lane')
       const otherKind = kind === 'exclusive' ? 'advisory' : 'exclusive'
       return [
         {

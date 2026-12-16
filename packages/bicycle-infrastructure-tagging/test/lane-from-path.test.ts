@@ -60,7 +60,7 @@ describe('planLaneFromSegregatedPath', () => {
     expect(plan.laneTags).toEqual({
       highway: 'cycleway',
       cycleway: 'lane',
-      lane: 'exclusive',
+      'cycleway:lane': 'exclusive',
       width: '1.6',
       surface: 'asphalt',
       oneway: 'yes',

@@ -192,7 +192,8 @@ describe('extracting a crossing', () => {
     })
     const exclusive = { ...road, 'cycleway:right:lane': 'exclusive' }
     const line = extracted(exclusive, 'cycleway').wayTags
-    expect(line).toMatchObject({ cycleway: 'lane', lane: 'exclusive' })
+    expect(line).toMatchObject({ cycleway: 'lane', 'cycleway:lane': 'exclusive' })
+    expect(line.lane).toBeUndefined()
     expect(processBikelanes(line).map((r) => r.category)).toEqual(['cyclewayOnHighway_exclusive'])
     expect(extracted(road, 'cycleway', true).wayTags).toEqual({
       highway: 'cycleway',

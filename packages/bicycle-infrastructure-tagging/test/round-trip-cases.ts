@@ -115,12 +115,15 @@ export const EXPECTED_UNREACHABLE: UnreachableRule[] = [
   },
   {
     reason:
-      'A lane needs a road: a path, footway, cycleway or pedestrian area has no lanes (a protected lane can be a highway=cycleway of its own)',
+      'A lane needs a road: a path, footway or pedestrian area has no lanes (a cycle lane, also a protected one, can be a highway=cycleway of its own)',
     code: 'geometry_lane_needs_road',
     applies: (t, c) =>
       LANE.test(t.categoryId) &&
       isOwnWay(c) &&
-      !(t.categoryId === 'cyclewayOnHighwayProtected' && c.tags.highway === 'cycleway'),
+      !(
+        /^cyclewayOnHighway(Protected|_advisory|_exclusive)$/.test(t.categoryId) &&
+        c.tags.highway === 'cycleway'
+      ),
   },
   {
     reason: 'A bus lane needs a road or a highway=cycleway of its own',
@@ -162,10 +165,10 @@ export const EXPECTED_UNREACHABLE: UnreachableRule[] = [
   },
   {
     reason:
-      'A foot and cycle path sign (DE:240 / DE:241) on the side makes it a foot and cycle path; the planner does not remove an observed sign for a lane',
+      'A foot and cycle path sign (DE:240 / DE:241) on the side or the line makes it a foot and cycle path; the planner does not remove an observed sign for a lane',
     applies: (t, c) =>
       /^cyclewayOnHighway_(advisory|exclusive)$/.test(t.categoryId) &&
-      isRoadSide(c) &&
-      /DE:24[01]/.test(c.tags['cycleway:right:traffic_sign'] ?? ''),
+      (isRoadSide(c) || c.tags.highway === 'cycleway') &&
+      /DE:24[01]/.test(c.tags[c.signKey] ?? ''),
   },
 ]

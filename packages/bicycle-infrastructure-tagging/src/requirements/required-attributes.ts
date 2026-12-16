@@ -544,6 +544,9 @@ const LANE = define('lane', [
     key: 'lane',
     options: ['advisory', 'exclusive'],
     strict: true,
+    // a lane as a line of its own: both keys count, TILDA reads `cycleway:lane` first
+    preferredKey: 'cycleway:lane',
+    preferredKeyAlways: () => true,
     when: (ctx) => ctx.category.startsWith('cyclewayOnHighway_'),
   },
   // the line the law sets is the default: shown, not missing, the mapper only tags what differs

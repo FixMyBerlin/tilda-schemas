@@ -578,7 +578,7 @@ export function planExtraction(
     )
   }
 
-  // a bike lane on the carriageway drawn as a line stays a lane (`cycleway=lane` + `lane=*`), as
+  // a bike lane on the carriageway drawn as a line stays a lane (`cycleway=lane` + `cycleway:lane=*`), as
   // TILDA reads it; without it the line would be a cycle track (`cycleway_adjoining`)
   const crossingWay = variant !== 'sidewalk' && (options.asCrossing || isCrossingSide(road, side))
   if (variant === 'cycleway' && isPlainLaneSide(road, side) && !crossingWay) {
@@ -587,7 +587,8 @@ export function planExtraction(
     const laneKind = [`cycleway:${side}:lane`, 'cycleway:both:lane', 'cycleway:lane']
       .map((key) => road[key])
       .find((value) => value !== undefined && value !== 'crossing')
-    if (laneKind) wayTags.lane = laneKind
+    delete wayTags.lane
+    if (laneKind) wayTags['cycleway:lane'] = laneKind
   }
   if (wayTags.lit === undefined && road.lit) wayTags.lit = road.lit
   // a road under construction: so is the new way (`highway=construction` + `construction=cycleway`)

@@ -1,6 +1,6 @@
 import type { LabelMap } from '../labels/labels.ts'
 import { fillTemplate, type MessageLanguage } from '../validations/messages.ts'
-import type { PlanConflict, PlannedAdd, PlannedChange } from './category-plan.ts'
+import type { PlanConflict, PlanWarning, PlannedAdd, PlannedChange } from './category-plan.ts'
 
 /**
  * The texts of the planner, by language and key. `{name}` is replaced by a parameter of the plan
@@ -9,7 +9,7 @@ import type { PlanConflict, PlannedAdd, PlannedChange } from './category-plan.ts
  * - Why a tag is in the plan: the key is `code` of the entry (`split_both_sides`, `side_presence`,
  *   `macro_suggestion`, `mapping_target`), for `category_requirement` the key is
  *   `category_requirement.<reasonCode>` (the stable code of the core's English reason).
- * - A conflict: the key is `conflict.<code>`.
+ * - A conflict: the key is `conflict.<code>`. A warning: `warning.<code>`.
  *
  * No source in the iD fork or tilda-geo: these texts are written for this package.
  */
@@ -91,6 +91,8 @@ export const PLAN_MESSAGES: Record<MessageLanguage, Record<string, string>> = {
       'Diese Seite bleibt „{result}“: Ein vorhandener Lebenszyklus geht vor „{lifecycle}“.',
     'conflict.no_suggestion':
       'Für „{target}“ gibt es keinen automatischen Vorschlag, es bleibt bei „{result}“. Meist braucht die Kategorie mehr Wissen über den Weg, etwa die Fahrstreifen der Straße.',
+    'warning.lane_as_own_line':
+      'Sehr unüblich: Ein Streifen gehört meist an die Straßenlinie. Eine eigene Linie passt nur in Ausnahmen, zum Beispiel wenn die Führung ständig zwischen Seitenraum und Fahrbahn wechselt.',
   },
   en: {
     split_both_sides: '{from} covers both sides and is split into the sides.',
@@ -165,6 +167,8 @@ export const PLAN_MESSAGES: Record<MessageLanguage, Record<string, string>> = {
       'This side stays “{result}”: an existing lifecycle wins over “{lifecycle}”.',
     'conflict.no_suggestion':
       'There is no automatic suggestion for “{target}”; it stays “{result}”. The category usually needs more knowledge about the way, such as the lanes of the road.',
+    'warning.lane_as_own_line':
+      'Very unusual: a lane mostly belongs on the line of the road. A line of its own fits only in exceptions, for example when the route keeps switching between the side space and the carriageway.',
   },
 }
 
@@ -214,4 +218,13 @@ export function renderPlanConflict(
 ): string {
   const template = PLAN_MESSAGES[language][`conflict.${conflict.code}`] ?? conflict.code
   return fillTemplate(template, withLabels(conflict.params, options.categoryLabels))
+}
+
+/** The text of a warning of a plan. */
+export function renderPlanWarning(
+  warning: Pick<PlanWarning, 'code' | 'params'>,
+  language: MessageLanguage,
+): string {
+  const template = PLAN_MESSAGES[language][`warning.${warning.code}`] ?? warning.code
+  return fillTemplate(template, warning.params)
 }

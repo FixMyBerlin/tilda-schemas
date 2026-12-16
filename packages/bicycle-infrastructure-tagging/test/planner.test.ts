@@ -90,7 +90,7 @@ describe('planCategoryChange', () => {
     expect(
       categoryGeometryMismatch({ highway: 'footway', footway: 'sidewalk' }, 'bicycleRoad'),
     ).toBe('geometry_bicycle_road_on_sidewalk')
-    expect(categoryGeometryMismatch({ highway: 'cycleway' }, 'cyclewayOnHighway_exclusive')).toBe(
+    expect(categoryGeometryMismatch({ highway: 'path' }, 'cyclewayOnHighway_exclusive')).toBe(
       'geometry_lane_needs_road',
     )
     expect(categoryGeometryMismatch({ highway: 'footway' }, 'sharedBusLaneBikeWithBus')).toBe(
@@ -105,7 +105,10 @@ describe('planCategoryChange', () => {
     expect(
       categoryGeometryMismatch({ highway: 'residential' }, 'cyclewayOnHighway_exclusive'),
     ).toBe(undefined)
-    // a protected lane can be a way of its own, other lanes cannot
+    // a cycle lane, also a protected one, can be a highway=cycleway of its own
+    expect(categoryGeometryMismatch({ highway: 'cycleway' }, 'cyclewayOnHighway_exclusive')).toBe(
+      undefined,
+    )
     expect(categoryGeometryMismatch({ highway: 'cycleway' }, 'cyclewayOnHighwayProtected')).toBe(
       undefined,
     )
@@ -116,11 +119,12 @@ describe('planCategoryChange', () => {
     expect(categoryGeometryMismatch({ highway: 'track' }, 'cyclewayOnHighway_exclusive')).toBe(
       'geometry_lane_needs_road',
     )
-    const plan = planCategoryChange({ highway: 'cycleway' }, 'cyclewayOnHighway_exclusive', 'self')
+    const plan = planCategoryChange({ highway: 'path' }, 'cyclewayOnHighway_exclusive', 'self')
+    expect(plan.warnings).toEqual([])
     expect(plan.conflicts[0]).toMatchObject({
       code: 'geometry_lane_needs_road',
       key: 'highway',
-      params: { highway: 'cycleway' },
+      params: { highway: 'path' },
     })
   })
 

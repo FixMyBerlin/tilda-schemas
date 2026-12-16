@@ -13,6 +13,7 @@ import {
   planForMappingChoice,
   renderPlanConflict,
   renderPlanReason,
+  renderPlanWarning,
   type CategoryChangePlan,
   type MappingChoice,
 } from '@tilda-geo/bicycle-infrastructure-tagging'
@@ -201,6 +202,16 @@ function PlanCard({
           {plan.conflicts.map((conflict) => (
             <li key={`${conflict.code}-${conflict.key}`} title={conflict.code}>
               {renderPlanConflict(conflict, 'de', TEXT_OPTIONS)}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {!!plan.warnings.length && (
+        <ul className="mt-2 space-y-1 rounded-md bg-amber-50 p-3 text-sm/5 text-amber-900">
+          {plan.warnings.map((warning) => (
+            <li key={warning.code} title={warning.code}>
+              {renderPlanWarning(warning, 'de')}
             </li>
           ))}
         </ul>

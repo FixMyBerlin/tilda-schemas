@@ -389,6 +389,17 @@ function setUpRoadSide(
   return { tags, add, change, remove }
 }
 
+/**
+ * The keys to write a tag of a way of its own. The type of a lane (`advisory`, `exclusive`) goes to
+ * `cycleway:lane`, next to `cycleway=lane`: the common tagging. A key that is tagged already keeps
+ * its place, and both change together when both are tagged (TILDA reads `cycleway:lane` first).
+ */
+function ownWayKeys(key: string, value: string, tags: OsmTags): string[] {
+  if (key !== 'lane' || (value !== 'advisory' && value !== 'exclusive')) return [key]
+  const tagged = ['cycleway:lane', 'lane'].filter((k) => tags[k] !== undefined)
+  return tagged.length ? tagged : ['cycleway:lane']
+}
+
 /** `traffic_sign=none` (or `no`) is an observed fact: no sign. The planner never overwrites it. */
 function isNoSign(value: string | undefined): boolean {
   return value === 'none' || value === 'no'
@@ -932,7 +943,18 @@ export function planTagsForCategory(
     value: string,
     why: TagReason,
   ) => {
-    const writeKey = writeKeyForSide(key, side, prefix)
+    const writeKeys =
+      side === 'self' ? ownWayKeys(key, value, working) : [writeKeyForSide(key, side, prefix)]
+    for (const writeKey of writeKeys) planKey(add, change, key, writeKey, value, why)
+  }
+  const planKey = (
+    add: TagPlanEntry[],
+    change: TagChangeEntry[],
+    key: string,
+    writeKey: string,
+    value: string,
+    why: TagReason,
+  ) => {
     const planned = add.findIndex((entry) => entry.key === writeKey)
     if (planned >= 0) {
       add[planned] = { key: writeKey, value, ...why }

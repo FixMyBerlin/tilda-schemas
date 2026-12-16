@@ -135,6 +135,24 @@ export function implicitOneWay(tags: OsmTags): boolean | undefined {
   return result || undefined
 }
 
+const LANE_TYPES = new Set(['advisory', 'exclusive'])
+
+/**
+ * A lane mapped as a line of its own that has the type of the lane but no `cycleway=lane`
+ * (tilda-geo 716fe57fc). Both keys are known, `lane=*` and `cycleway:lane=*` (which the
+ * transformation unnests to `lane`). Any `cycleway=*` value (crossing, link, track, …) says what the
+ * way is and wins. Not for the sides of a road: `cycleway:both:lane=*` next to `cycleway:right=lane`
+ * would add a lane on the left.
+ */
+export function ownLineWithLaneTypeOnly(tags: OsmTags): boolean {
+  return (
+    tags.highway === 'cycleway' &&
+    tags.cycleway == null &&
+    tags._parent == null &&
+    LANE_TYPES.has(tags.lane ?? '')
+  )
+}
+
 /** Side-effect: may set tags.width from parent width:lanes when between-lanes. */
 export function cyclewayOnHighwayAdvisoryOrExclusiveBase(tags: OsmTags): boolean | undefined {
   if (tags.highway === 'cycleway') {
@@ -152,6 +170,7 @@ export function cyclewayOnHighwayAdvisoryOrExclusiveBase(tags: OsmTags): boolean
       tags.width = tags.width ?? sourceWidth
     }
     if (tags.cycleway === 'lane' || tags.cycleway === 'opposite_lane') return true
+    if (ownLineWithLaneTypeOnly(tags)) return true
   }
   return undefined
 }

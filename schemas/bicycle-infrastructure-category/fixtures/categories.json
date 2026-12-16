@@ -834,5 +834,285 @@
     },
     "select": { "side": "self" },
     "expect": { "category": "cycleway_adjoining" }
+  },
+  {
+    "name": "lane as a line of its own: cycleway=lane + cycleway:lane=advisory",
+    "input": {
+      "highway": "cycleway",
+      "is_sidepath": "yes",
+      "oneway": "yes",
+      "traffic_sign": "none",
+      "cycleway": "lane",
+      "cycleway:lane": "advisory"
+    },
+    "select": {
+      "side": "self"
+    },
+    "expect": {
+      "category": "cyclewayOnHighway_advisory"
+    }
+  },
+  {
+    "name": "lane as a line of its own: cycleway=lane + lane=advisory",
+    "input": {
+      "highway": "cycleway",
+      "is_sidepath": "yes",
+      "oneway": "yes",
+      "traffic_sign": "none",
+      "cycleway": "lane",
+      "lane": "advisory"
+    },
+    "select": {
+      "side": "self"
+    },
+    "expect": {
+      "category": "cyclewayOnHighway_advisory"
+    }
+  },
+  {
+    "name": "lane as a line of its own: only cycleway:lane=advisory",
+    "input": {
+      "highway": "cycleway",
+      "is_sidepath": "yes",
+      "oneway": "yes",
+      "traffic_sign": "none",
+      "cycleway:lane": "advisory"
+    },
+    "select": {
+      "side": "self"
+    },
+    "expect": {
+      "category": "cyclewayOnHighway_advisory"
+    }
+  },
+  {
+    "name": "lane as a line of its own: only lane=advisory",
+    "osm": "way/1526224857 v2",
+    "input": {
+      "highway": "cycleway",
+      "is_sidepath": "yes",
+      "oneway": "yes",
+      "traffic_sign": "none",
+      "lane": "advisory"
+    },
+    "select": {
+      "side": "self"
+    },
+    "expect": {
+      "category": "cyclewayOnHighway_advisory"
+    }
+  },
+  {
+    "name": "lane as a line of its own: cycleway=lane + cycleway:lane=exclusive",
+    "osm": "way/1526224857 v3",
+    "input": {
+      "highway": "cycleway",
+      "is_sidepath": "yes",
+      "oneway": "yes",
+      "traffic_sign": "none",
+      "cycleway": "lane",
+      "cycleway:lane": "exclusive"
+    },
+    "select": {
+      "side": "self"
+    },
+    "expect": {
+      "category": "cyclewayOnHighway_exclusive"
+    }
+  },
+  {
+    "name": "lane as a line of its own: cycleway=lane + lane=exclusive",
+    "input": {
+      "highway": "cycleway",
+      "is_sidepath": "yes",
+      "oneway": "yes",
+      "traffic_sign": "none",
+      "cycleway": "lane",
+      "lane": "exclusive"
+    },
+    "select": {
+      "side": "self"
+    },
+    "expect": {
+      "category": "cyclewayOnHighway_exclusive"
+    }
+  },
+  {
+    "name": "lane as a line of its own: only cycleway:lane=exclusive",
+    "input": {
+      "highway": "cycleway",
+      "is_sidepath": "yes",
+      "oneway": "yes",
+      "traffic_sign": "none",
+      "cycleway:lane": "exclusive"
+    },
+    "select": {
+      "side": "self"
+    },
+    "expect": {
+      "category": "cyclewayOnHighway_exclusive"
+    }
+  },
+  {
+    "name": "lane as a line of its own: only lane=exclusive",
+    "input": {
+      "highway": "cycleway",
+      "is_sidepath": "yes",
+      "oneway": "yes",
+      "traffic_sign": "none",
+      "lane": "exclusive"
+    },
+    "select": {
+      "side": "self"
+    },
+    "expect": {
+      "category": "cyclewayOnHighway_exclusive"
+    }
+  },
+  {
+    "name": "lane as a line of its own: cycleway:lane wins over lane",
+    "input": {
+      "highway": "cycleway",
+      "is_sidepath": "yes",
+      "oneway": "yes",
+      "traffic_sign": "none",
+      "cycleway:lane": "advisory",
+      "lane": "exclusive"
+    },
+    "select": {
+      "side": "self"
+    },
+    "expect": {
+      "category": "cyclewayOnHighway_advisory"
+    }
+  },
+  {
+    "name": "lane as a line of its own: the type of the lane wins over the sign DE:237",
+    "input": {
+      "highway": "cycleway",
+      "is_sidepath": "yes",
+      "oneway": "yes",
+      "traffic_sign": "DE:237",
+      "cycleway:lane": "exclusive"
+    },
+    "select": {
+      "side": "self"
+    },
+    "expect": {
+      "category": "cyclewayOnHighway_exclusive"
+    }
+  },
+  {
+    "name": "lane as a line of its own: cycleway=lane without a type stays unclear",
+    "input": {
+      "highway": "cycleway",
+      "is_sidepath": "yes",
+      "oneway": "yes",
+      "traffic_sign": "none",
+      "cycleway": "lane"
+    },
+    "select": {
+      "side": "self"
+    },
+    "expect": {
+      "category": "cyclewayOnHighway_advisoryOrExclusive"
+    }
+  },
+  {
+    "name": "lane as a line of its own: cycleway=crossing wins over the type of the lane",
+    "input": {
+      "highway": "cycleway",
+      "is_sidepath": "yes",
+      "oneway": "yes",
+      "traffic_sign": "none",
+      "cycleway": "crossing",
+      "cycleway:lane": "exclusive"
+    },
+    "select": {
+      "side": "self"
+    },
+    "expect": {
+      "category": "crossing"
+    }
+  },
+  {
+    "name": "lane as a line of its own: cycleway=link wins over the type of the lane",
+    "input": {
+      "highway": "cycleway",
+      "is_sidepath": "yes",
+      "oneway": "yes",
+      "traffic_sign": "none",
+      "cycleway": "link",
+      "lane": "advisory"
+    },
+    "select": {
+      "side": "self"
+    },
+    "expect": {
+      "category": "cyclewayLink"
+    }
+  },
+  {
+    "name": "lane as a line of its own: cycleway=track wins over the type of the lane",
+    "input": {
+      "highway": "cycleway",
+      "is_sidepath": "yes",
+      "oneway": "yes",
+      "traffic_sign": "none",
+      "cycleway": "track",
+      "lane": "exclusive"
+    },
+    "select": {
+      "side": "self"
+    },
+    "expect": {
+      "category": "cycleway_adjoining"
+    }
+  },
+  {
+    "name": "lane as a line of its own: other lane values are no lane",
+    "input": {
+      "highway": "cycleway",
+      "is_sidepath": "yes",
+      "oneway": "yes",
+      "traffic_sign": "none",
+      "lane": "yes"
+    },
+    "select": {
+      "side": "self"
+    },
+    "expect": {
+      "category": "cycleway_adjoining"
+    }
+  },
+  {
+    "name": "a road side needs cycleway:<side>=lane: the tagged side is the lane",
+    "input": {
+      "highway": "secondary",
+      "cycleway:right": "lane",
+      "cycleway:both:lane": "advisory"
+    },
+    "select": {
+      "side": "right",
+      "prefix": "cycleway"
+    },
+    "expect": {
+      "category": "cyclewayOnHighway_advisory"
+    }
+  },
+  {
+    "name": "a road side needs cycleway:<side>=lane: cycleway:both:lane alone gives no lane",
+    "input": {
+      "highway": "secondary",
+      "cycleway:right": "lane",
+      "cycleway:both:lane": "advisory"
+    },
+    "select": {
+      "side": "left",
+      "prefix": "cycleway"
+    },
+    "expect": {
+      "category": "needsClarification"
+    }
   }
 ]

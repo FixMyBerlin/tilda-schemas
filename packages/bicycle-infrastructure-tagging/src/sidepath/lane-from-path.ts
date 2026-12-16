@@ -131,7 +131,7 @@ export function planLaneFromSegregatedPath(
   let laneTags: OsmTags | undefined
 
   if (target === 'line') {
-    laneTags = { highway: 'cycleway', cycleway: 'lane', lane, ...bike, oneway }
+    laneTags = { highway: 'cycleway', cycleway: 'lane', 'cycleway:lane': lane, ...bike, oneway }
   } else {
     const prefix = `cycleway:${side}`
     road[prefix] = 'lane'

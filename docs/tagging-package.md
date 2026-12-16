@@ -98,7 +98,15 @@ A profile (`RequirementsProfile`) says what belongs to one dataset. Two ship wit
 
 - the reminders (damage signs, barriers), the damage signs as `traffic_sign` options, the `feeds` and the skipped `cyclewayLink`.
 
-The traffic signs offered are the ones the category specs settle a category with (`categorySignOptions`) and `none` where a category works without a sign. A profile changes only which attributes are required, never how they are tagged. A segregated foot and cycle path (`segregated=yes`, one line) asks for the width and colour of the cycleway part (`cycleway:width`, `source:cycleway:width`, `cycleway:surface:colour`) in every profile, since TILDA reads them first; a profile that needs the width of the whole way asks for `width` in addition, never instead. The validation rules run in every profile too. The profile field `skipAttributes` is new; a profile without it behaves as before.
+The traffic signs offered are the ones the category specs settle a category with (`categorySignOptions`) and `none` where a category works without a sign. The `options` of an attribute are OSM values that TILDA reads (a test writes each one and checks what TILDA makes of it). `tilda` and the keys of `TILDA_LABELS` are values TILDA writes; they are only to show. Some of them do not exist in OSM, and TILDA drops them as input:
+
+| TILDA writes          | OSM tags                            | TILDA reads `sett:length` as |
+| --------------------- | ----------------------------------- | ---------------------------- |
+| `surface=mosaic_sett` | `surface=sett` + `sett:length=0.05` | up to 0.08 m                 |
+| `surface=small_sett`  | `surface=sett` + `sett:length=0.1`  | up to 0.13 m                 |
+| `surface=large_sett`  | `surface=sett` + `sett:length=0.15` | above 0.13 m                 |
+
+A profile changes only which attributes are required, never how they are tagged. A segregated foot and cycle path (`segregated=yes`, one line) asks for the width and colour of the cycleway part (`cycleway:width`, `source:cycleway:width`, `cycleway:surface:colour`) in every profile, since TILDA reads them first; a profile that needs the width of the whole way asks for `width` in addition, never instead. The validation rules run in every profile too. The profile field `skipAttributes` is new; a profile without it behaves as before.
 
 ## Texts
 

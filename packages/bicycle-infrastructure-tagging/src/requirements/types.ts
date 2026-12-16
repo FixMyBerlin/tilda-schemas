@@ -71,7 +71,11 @@ export type RequiredAttribute = {
   tagged: { key: string; value: string }[]
   /** all keys TILDA reads for this attribute, most specific first; to find the inspector field */
   lookup: string[]
-  /** the value TILDA reads, after sanitizing (may come from the parent road) */
+  /**
+   * The value TILDA reads, after sanitizing (may come from the parent road). Only to show: it can be
+   * a value that is no OSM value (`mosaic_sett` for `surface=sett` with `sett:length=0.05`), so never
+   * write it as a tag. Values to write are in `options`.
+   */
   tilda: string | undefined
   /** the tag TILDA derives an untagged value from (`parking:right=lane`) */
   source?: string

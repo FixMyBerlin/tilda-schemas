@@ -1,5 +1,27 @@
 # @tilda-geo/bicycle-infrastructure-tagging
 
+## 0.11.0
+
+### Minor Changes
+
+- 1685118: Cycle lanes mapped as a line of their own (`highway=cycleway`), as in tilda-geo 716fe57fc.
+
+  - `highway=cycleway` with `cycleway:lane` or `lane` = `advisory|exclusive` and no `cycleway=*` is `cyclewayOnHighway_advisory` / `_exclusive`. Any other `cycleway=*` value wins (crossing, link, track). A road side still needs `cycleway:<side>=lane`.
+  - The planner, the category questions, the extraction of a lane as a line and `planLaneFromSegregatedPath` write `cycleway=lane` + `cycleway:lane=*` (before: `lane=*`). A type that is tagged as `lane` is changed in place.
+  - Required attributes: `lane` and `cycleway:lane` both count on a line of its own; the row writes `cycleway:lane`.
+  - Planner: a lane on a `highway=cycleway` is no conflict (`geometry_lane_needs_road`) any more but a plan with a warning. New: `CategoryChangePlan.warnings`, `PLAN_WARNING_CODES`, `renderPlanWarning`. Show `warnings` next to the plan; they do not block it. `path` and `footway` keep the conflict.
+
+- a333dd6: Profiles say only which attributes are required, never how they are tagged.
+
+  - A segregated foot and cycle path (`segregated=yes`, one line) asks for `cycleway:width` and `cycleway:surface:colour` in every profile, `tilda-geo` included: TILDA reads `cycleway:width` before `width`, and the colour only from `cycleway:surface:colour`. Before, the `tilda-geo` profile asked for `width` and `surface:colour`, so a red cycleway part was tagged as a red whole way. The profile field `partWidths` is gone; a profile that needs the whole width asks for `width` in addition.
+  - Every validation rule runs in every profile. The rules of source `radnetz` check how a way is mapped, not what a dataset needs; `source` only says where a rule comes from. The option `profile` of `validateTags` has no effect any more and is deprecated.
+
+### Patch Changes
+
+- 7340264: Docs: `RequiredAttribute.tilda` is only to show. It can be a value that does not exist in OSM (`mosaic_sett` for `surface=sett` with `sett:length=0.05`); values to write are in `options`.
+- Updated dependencies [1685118]
+  - @tilda-geo/bicycle-infrastructure@0.8.0
+
 ## 0.10.0
 
 ### Minor Changes

@@ -65,7 +65,7 @@
     "@tilda-geo/bicycle-infrastructure": "workspace:*"
   },
   "devDependencies": {
-    "@arethetypeswrong/cli": "^0.18.5",
+    "@arethetypeswrong/cli": "^0.18.6",
     "@types/bun": "latest",
     "publint": "^0.3.24",
     "tsup": "^8.5.1",
